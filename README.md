@@ -41,6 +41,20 @@ Day 1은 코드 없이 LLM과 GPT의 기본 개념을 공부하는 날입니다.
    ```
 3. 위 "빠른 시작" 명령을 순서대로 실행합니다. PowerShell에서 `conda activate`가 동작하지 않으면 `conda init powershell` 실행 후 터미널을 다시 엽니다.
 
+### 로컬 노트북 (VS Code / Jupyter)
+
+`requirements.txt`에는 노트북 실행에 필요한 `ipykernel`도 포함되어 있습니다.
+`gpt-lab` 환경을 활성화한 뒤 커널을 등록합니다.
+
+```bash
+python -m ipykernel install --user --name gpt-lab --display-name "Python 3.12 (gpt-lab)"
+```
+
+VS Code에서 `gpt-lab.ipynb`를 열고 오른쪽 위 **커널 선택**에서
+**Python 3.12 (gpt-lab)** 또는 `gpt-lab` Python 환경을 선택합니다.
+환경설정 셀부터 순서대로 실행하고, 아직 구현하지 않은 Day의 셀은 실행하지 않습니다.
+`NotImplementedError`는 해당 Day의 TODO가 남았다는 뜻이며 커널 설치 오류와 구분합니다.
+
 ### Colab
 
 모델 학습에는 GPU 런타임을 권장합니다. `gpt-lab.ipynb`를 Colab에서 열고 **런타임 -> 런타임 유형 변경**에서 GPU를 선택한 뒤 맨 위 환경설정 셀을 실행하면 저장소 URL과 GitHub token을 묻습니다. 저장소 URL은 `https://github.com/USERNAME/gpt-lab-v2`처럼 입력하고, 공개 저장소라면 token 입력란에서 Enter를 누릅니다.

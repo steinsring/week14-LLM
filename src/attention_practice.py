@@ -40,4 +40,30 @@ def scaled_dot_product_attention(queries, keys, values, mask=None, dropout=None)
     - softmax 축이 마지막 축이 아님             -> 행 합이 1이 아님
     - mask의 True/False를 반대로 사용           -> 미래 weight 테스트 실패
     """
-    raise NotImplementedError("scaled_dot_product_attention을 구현하세요.")
+    # raise NotImplementedError("scaled_dot_product_attention을 구현하세요.")
+
+    attn_scores = queries @ keys.transpose(-2, -1)
+    dim_keys = keys.shape[-1]
+    # attn_scaling = attn_scores / dim_keys ** 0.5
+    # attn_weights = torch.softmax(attn_scaling, dim = 1)
+
+    # context_length = attn_scores.shape[0]
+    # masked = torch.tril(torch.ones(context_length, context_length))
+    # masked = attn_weights * masked
+
+    # row_sums = mask.sum(dim = -1, keepdim = True)
+    # masked_norm = mask / row_sums
+
+    if mask is not None:
+        masked = attn_scores.masked_fill(mask.bool(), -torch.inf)
+        attn_weights = torch.softmax(masked / dim_keys ** 0.5, dim = -1)
+    else:
+        attn_weights = torch.softmax(attn_scores / dim_keys ** 0.5, dim = -1)
+
+    if dropout is not None:
+        attn_weights_drop = dropout(attn_weights)
+        context_vec = attn_weights_drop @ values
+    else:
+        context_vec = attn_weights @ values
+
+    return context_vec, attn_weights
