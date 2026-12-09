@@ -1,0 +1,17 @@
+h8_d00 epoch=1 traces=34 elapsed=19.4s
+h8_d00 epoch=2 traces=52 elapsed=33.8s
+h8_d00 epoch=3 traces=71 elapsed=43.0s
+h8_d00 epoch=4 traces=89 elapsed=53.9s
+h8_d10 epoch=1 traces=34 elapsed=73.2s
+h8_d10 epoch=2 traces=52 elapsed=90.1s
+h8_d10 epoch=3 traces=71 elapsed=110.4s
+h8_d10 epoch=4 traces=89 elapsed=126.6s
+h1_d00 epoch=1 traces=34 elapsed=165.2s
+h1_d00 epoch=2 traces=52 elapsed=189.7s
+h1_d00 epoch=3 traces=71 elapsed=214.9s
+h1_d00 epoch=4 traces=89 elapsed=235.3s
+h1_d10 epoch=1 traces=34 elapsed=252.4s
+h1_d10 epoch=2 traces=52 elapsed=261.5s
+h1_d10 epoch=3 traces=71 elapsed=276.3s
+h1_d10 epoch=4 traces=89 elapsed=285.2s
+GENERATION FLOWS COMPLETE

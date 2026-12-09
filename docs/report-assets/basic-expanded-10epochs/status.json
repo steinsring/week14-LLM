@@ -1,0 +1,54 @@
+{
+  "status": "complete",
+  "config": {
+    "vocab_size": 5000,
+    "context_length": 128,
+    "emb_dim": 256,
+    "n_heads": 8,
+    "n_layers": 6,
+    "drop_rate": 0.1,
+    "qkv_bias": false
+  },
+  "device": "cuda",
+  "gpu": "NVIDIA GeForce RTX 5070",
+  "total_parameters": 7327232,
+  "torch_version": "2.11.0+cu128",
+  "start_epoch": 0,
+  "target_epochs": 10,
+  "train_windows": 5561,
+  "val_windows": 495,
+  "train_eval_windows": 160,
+  "validation_tokens": 63360,
+  "steps_per_epoch": 347,
+  "evaluation": "epoch-end, model.eval(), full validation; fixed first 160 train windows",
+  "source_checkpoint": "random initialization (seed 42)",
+  "learning_rate": 0.0003,
+  "weight_decay": 0.1,
+  "seed": 42,
+  "note": "Fresh model and optimizer; same raw training/validation data as previous Basic. BPE extended on training data only.",
+  "completed_epochs": 10,
+  "last_metrics": {
+    "epoch": 10,
+    "optimizer_steps": 3470,
+    "train_loss": 4.912768936157226,
+    "val_loss": 6.05172057488952,
+    "perplexity": 424.8433764022042,
+    "elapsed_seconds": 61.18399359999967,
+    "samples": [
+      {
+        "prompt": "이 영화는 정말",
+        "generated": "이 영화는 정말이지..\n진짜재밌다!!!\n이영화는 10점주는것도 영화라고 생각나서 봤음\n즐�데없는영화인데도못해요\n진짜 이건 아니잖아\n\"그러를 좋아해서 봤"
+      },
+      {
+        "prompt": "기대하고 봤다가",
+        "generated": "기대하고 봤다가 정말 잘어울림\n별한편의 문제가를 가지고 있는 듯.\n이런건 처음이다. 그린트콤한 감동을 주고 싶다.\n진짜 너무 좋아하는데 이건 아니야말로.. 너무 잘"
+      },
+      {
+        "prompt": "너무 지루하고",
+        "generated": "너무 지루하고감동감동적이어서는 진짜 너무좋음...\n진짜 재미없어...진짜 이건 아니잖아\n유발연기..진짜재밌다!!!\n이런게봤음..\n진짜 재미없어요^^*진짜..정말"
+      }
+    ]
+  },
+  "elapsed_seconds": 61.791623399999935,
+  "best_epoch": 8
+}

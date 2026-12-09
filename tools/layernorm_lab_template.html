@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LayerNorm ON vs OFF · 손실 & 기울기 위치 시각화</title>
+<style>
+  :root {
+    --bg: #F8F7F4;
+    --card: #FFFFFF;
+    --surface: #F2EFE9;
+    --border: #E5E1D8;
+    --ink: #18181B;
+    --ink-2: #52525B;
+    --muted: #8C8C96;
+    --on: #2563EB;
+    --off: #E85D4A;
+    --green: #059669;
+    --sans: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --mono: "JetBrains Mono", "Consolas", ui-monospace, SFMono-Regular, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: var(--sans); font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+  .page { max-width: 1240px; margin: 0 auto; padding: 16px 18px 28px; }
+
+  .topbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 10px; margin-bottom: 12px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 10px 15px;
+  }
+  .title-wrap { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 16.5px; font-weight: 800; letter-spacing: -0.02em; }
+  .chip {
+    font-family: var(--mono); font-size: 11px; font-weight: 700;
+    background: var(--surface); border: 1px solid var(--border);
+    padding: 2px 8px; border-radius: 999px; color: var(--ink-2);
+  }
+  .legend { display: flex; gap: 14px; font-size: 12px; font-weight: 800; }
+  .leg { display: inline-flex; align-items: center; gap: 6px; }
+  .sw { width: 14px; height: 4px; border-radius: 2px; }
+
+  /* Step Dock */
+  .dock {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 11px;
+    padding: 9px 14px; margin-bottom: 12px;
+  }
+  .btn {
+    border: 1px solid var(--border); background: var(--surface); color: var(--ink);
+    font-family: var(--sans); font-size: 12px; font-weight: 800;
+    padding: 5px 11px; border-radius: 7px; cursor: pointer;
+  }
+  .btn.primary { background: var(--on); border-color: var(--on); color: #fff; }
+  .dock input[type=range] { flex: 1; min-width: 180px; accent-color: var(--on); cursor: pointer; }
+  .step-lbl { font-family: var(--mono); font-size: 12.5px; font-weight: 800; }
+
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  @media (max-width: 960px) { .row2 { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 13px;
+    padding: 13px 15px; box-shadow: 0 1px 3px rgba(15,23,42,0.03);
+  }
+  .card-top {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 8px; margin-bottom: 8px;
+  }
+  .card-title { font-size: 14px; font-weight: 800; margin: 0; }
+  svg { width: 100%; height: auto; display: block; overflow: visible; }
+  svg text { font-family: var(--mono); }
+
+  .tip {
+    position: fixed; pointer-events: none; z-index: 30; display: none;
+    background: rgba(24,24,27,0.94); color: #FAFAFA; border-radius: 8px;
+    padding: 6px 10px; font-family: var(--mono); font-size: 11px; line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="topbar">
+    <div class="title-wrap">
+      <h1>LayerNorm · Residual 비교 · 손실 &amp; 기울기 위치</h1>
+      <span class="chip" id="gpuChip">6L · 8H · 256d</span>
+    </div>
+    <div class="legend">
+      <span class="leg" style="color:#2563EB"><span class="sw" style="background:#2563EB"></span>정상 (LN+Res)</span>
+      <span class="leg" style="color:#D97706"><span class="sw" style="background:#D97706"></span>LN OFF</span>
+      <span class="leg" style="color:#E85D4A"><span class="sw" style="background:#E85D4A"></span>Residual OFF</span>
+    </div>
+  </header>
+
+  <div class="dock">
+    <button class="btn primary" id="playBtn">▶ 재생</button>
+    <button class="btn" id="prevBtn">◀</button>
+    <button class="btn" id="nextBtn">▶</button>
+    <input id="stepSlider" type="range" min="0" max="10" value="1" />
+    <span class="step-lbl" id="stepReadout">Step 0</span>
+  </div>
+
+  <!-- Row 1: Loss Curve (with gradient slope/position) + Total Gradient Norm -->
+  <section class="row2">
+    <div class="card">
+      <div class="card-top">
+        <h2 class="card-title">Val Loss 곡선 &amp; 현재 기울기 위치</h2>
+        <span class="chip" id="lossChip">-</span>
+      </div>
+      <svg id="lossSvg" viewBox="0 0 560 270"></svg>
+    </div>
+
+    <div class="card">
+      <div class="card-top">
+        <h2 class="card-title">전체 기울기 크기 (Pre-clip ||∇L|| · log)</h2>
+        <span class="chip" id="gnormChip">-</span>
+      </div>
+      <svg id="gnormSvg" viewBox="0 0 560 270"></svg>
+    </div>
+  </section>
+
+  <!-- Row 2: Layer-by-Layer Gradient Location + Activation Magnitude -->
+  <section class="row2">
+    <div class="card">
+      <div class="card-top">
+        <h2 class="card-title">층별 기울기 위치 (어느 층에 기울기가 몰렸나)</h2>
+        <span class="chip" id="layerGradChip">Step 기준</span>
+      </div>
+      <svg id="layerGradSvg" viewBox="0 0 560 220"></svg>
+    </div>
+
+    <div class="card">
+      <div class="card-top">
+        <h2 class="card-title">층별 활성값 크기 (Activation L2 Norm)</h2>
+        <span class="chip" id="actChip">x0 → Block 5</span>
+      </div>
+      <svg id="actSvg" viewBox="0 0 560 220"></svg>
+    </div>
+  </section>
+</div>
+
+<div class="tip" id="tip"></div>
+
+<script id="ln-data" type="application/json">__LN_DATA_JSON__</script>
+<script>
+(() => {
+  "use strict";
+
+  const DATA = JSON.parse(document.getElementById("ln-data").textContent);
+  const SERIES = [
+    { run: DATA.runs.find(r => r.key === "ln_on"),  col: "#2563EB", name: "정상" },
+    { run: DATA.runs.find(r => r.key === "ln_off"), col: "#D97706", name: "LN OFF" },
+    { run: DATA.runs.find(r => r.key === "res_off"), col: "#E85D4A", name: "Res OFF" }
+  ].filter(s => s.run);
+  const runOn = SERIES[0].run;
+  const maxIdx = Math.max(...SERIES.map(s => s.run.records.length)) - 1;
+
+  let curIdx = Math.min(4, maxIdx);
+  let playing = false;
+  let timer = null;
+
+  const slider = document.getElementById("stepSlider");
+  slider.max = String(maxIdx);
+  slider.value = String(curIdx);
+
+  document.getElementById("gpuChip").textContent =
+    `${DATA.meta.gpu} · ${DATA.meta.config.n_layers}L · ${DATA.meta.config.emb_dim}d · ${DATA.meta.epochs} ep`;
+
+  const NS = "http://www.w3.org/2000/svg";
+  const tip = document.getElementById("tip");
+  function el(tag, attrs, parent) {
+    const n = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v !== null && v !== undefined) n.setAttribute(k, String(v));
+    }
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+
+  function recAt(run, idx) {
+    return run.records[Math.min(idx, run.records.length - 1)];
+  }
+
+  function drawLineWithCursor(svgId, isLoss) {
+    const svg = document.getElementById(svgId);
+    svg.innerHTML = "";
+    const W = 560, H = 270;
+    const pad = { l: 50, r: 22, t: 18, b: 30 };
+    const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+
+    const maxStep = Math.max(...SERIES.flatMap(s => s.run.records.map(r => r.step)), 1);
+
+    const getVal = (r) => isLoss ? r.val_loss : Math.log10(Math.max(r.total_grad_norm, 0.01));
+    const skipFirst = !isLoss; // step 0 has grad_norm=0
+    const vals = SERIES.flatMap(s => s.run.records.slice(skipFirst ? 1 : 0).map(getVal));
+    const minV = Math.floor((Math.min(...vals) - 0.15) * 10) / 10;
+    const maxV = Math.ceil((Math.max(...vals) + 0.15) * 10) / 10;
+
+    const xOf = (st) => pad.l + (st / maxStep) * pw;
+    const yOf = (v) => pad.t + ph - ((v - minV) / Math.max(1e-6, maxV - minV)) * ph;
+
+    // Gridlines
+    for (let g = 0; g <= 4; g++) {
+      const v = minV + ((maxV - minV) * g) / 4;
+      const y = yOf(v);
+      el("line", { x1: pad.l, y1: y, x2: W - pad.r, y2: y, stroke: "#ECE9E2" }, svg);
+      const t = el("text", { x: pad.l - 7, y: y + 3.5, "text-anchor": "end", "font-size": 10, fill: "#71717A" }, svg);
+      t.textContent = isLoss ? v.toFixed(1) : Math.pow(10, v).toFixed(v < 0 ? 2 : 1);
+    }
+
+    // X ticks
+    for (let e = 0; e <= DATA.meta.epochs; e++) {
+      const st = e * DATA.meta.steps_per_epoch;
+      const x = xOf(st);
+      const t = el("text", { x, y: H - 9, "text-anchor": "middle", "font-size": 10, fill: "#71717A" }, svg);
+      t.textContent = `E${e}`;
+    }
+
+    // Vertical cursor at current step
+    const curRecOn = recAt(runOn, curIdx);
+    const curStep = curRecOn.step;
+    const cx = xOf(curStep);
+    el("line", { x1: cx, y1: pad.t, x2: cx, y2: pad.t + ph, stroke: "#18181B", "stroke-width": 1.3, "stroke-dasharray": "4 3", opacity: 0.55 }, svg);
+
+    // Draw lines + clickable points
+    SERIES.forEach(({ run, col, name }) => {
+      const recs = skipFirst ? run.records.slice(1) : run.records;
+      const pts = recs.map(r => `${xOf(r.step).toFixed(1)},${yOf(getVal(r)).toFixed(1)}`).join(" ");
+      el("polyline", { points: pts, fill: "none", stroke: col, "stroke-width": 2.6, "stroke-linecap": "round", "stroke-linejoin": "round" }, svg);
+
+      // Interactive hover targets
+      recs.forEach((r, idx) => {
+        const rx = xOf(r.step), ry = yOf(getVal(r));
+        const hit = el("circle", { cx: rx, cy: ry, r: 6, fill: "transparent", style: "cursor:pointer" }, svg);
+        hit.addEventListener("mouseenter", (ev) => {
+          tip.style.display = "block";
+          tip.innerHTML = isLoss
+            ? `<strong>${name} · Step ${r.step}</strong><br>val: ${r.val_loss.toFixed(4)} · train: ${r.train_loss.toFixed(4)}`
+            : `<strong>${name} · Step ${r.step}</strong><br>||∇L||: ${r.total_grad_norm.toFixed(3)}`;
+          tip.style.left = `${ev.clientX + 12}px`;
+          tip.style.top = `${ev.clientY - 12}px`;
+        });
+        hit.addEventListener("mouseleave", () => { tip.style.display = "none"; });
+        hit.addEventListener("click", () => {
+          curIdx = Math.min(maxIdx, skipFirst ? idx + 1 : idx);
+          render();
+        });
+      });
+
+      // Moving highlight dot + local tangent vector on Loss curve
+      const activeIdx = Math.min(curIdx, run.records.length - 1);
+      const r = run.records[activeIdx];
+      if (!skipFirst || activeIdx > 0) {
+        const px = xOf(r.step), py = yOf(getVal(r));
+        if (isLoss && activeIdx < run.records.length - 1) {
+          const rNext = run.records[activeIdx + 1];
+          const nx = xOf(rNext.step), ny = yOf(getVal(rNext));
+          const dx = nx - px, dy = ny - py;
+          const len = Math.hypot(dx, dy) || 1;
+          const vx = (dx / len) * 26, vy = (dy / len) * 26;
+          el("line", { x1: px - vx * 0.4, y1: py - vy * 0.4, x2: px + vx, y2: py + vy, stroke: col, "stroke-width": 3, opacity: 0.85 }, svg);
+        }
+        el("circle", { cx: px, cy: py, r: 5.5, fill: col, stroke: "#FFFFFF", "stroke-width": 2 }, svg);
+      }
+
+      if (run.diverged_step) {
+        const lastR = run.records[run.records.length - 1];
+        const lx = xOf(lastR.step), ly = yOf(getVal(lastR));
+        const bt = el("text", { x: lx + 6, y: ly + 3, "font-size": 10, "font-weight": 800, fill: "#DC2626" }, svg);
+        bt.textContent = `NaN @${run.diverged_step}`;
+      }
+    });
+  }
+
+  function drawGroupedBars(svgId, labels, field, fmt) {
+    const svg = document.getElementById(svgId);
+    svg.innerHTML = "";
+    const W = 560, H = 220;
+    const pad = { l: 46, r: 16, t: 18, b: 30 };
+    const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+    const allSeriesVals = SERIES.map(s => recAt(s.run, curIdx)[field]);
+    const maxV = Math.max(0.1, ...allSeriesVals.flat()) * 1.18;
+
+    for (let g = 0; g <= 3; g++) {
+      const v = (maxV * g) / 3;
+      const y = pad.t + ph - (v / maxV) * ph;
+      el("line", { x1: pad.l, y1: y, x2: W - pad.r, y2: y, stroke: "#ECE9E2" }, svg);
+      const t = el("text", { x: pad.l - 6, y: y + 3.5, "text-anchor": "end", "font-size": 9.5, fill: "#71717A" }, svg);
+      t.textContent = v >= 10 ? v.toFixed(0) : v.toFixed(2);
+    }
+
+    const nS = SERIES.length;
+    const groupW = pw / labels.length;
+    const bw = Math.min(15, (groupW * 0.72) / nS);
+
+    labels.forEach((lbl, i) => {
+      const cx = pad.l + (i + 0.5) * groupW;
+      const startX = cx - (nS * (bw + 2) - 2) / 2;
+
+      SERIES.forEach((s, si) => {
+        const val = allSeriesVals[si][i];
+        const h = Math.max(2, (val / maxV) * ph);
+        const bx = startX + si * (bw + 2);
+        const rect = el("rect", { x: bx, y: pad.t + ph - h, width: bw, height: h, rx: 3, fill: s.col, style: "cursor:pointer" }, svg);
+
+        if (nS <= 2 || si !== 1) {
+          const vt = el("text", { x: bx + bw / 2, y: pad.t + ph - h - 4, "text-anchor": "middle", "font-size": 8, "font-weight": 800, fill: s.col }, svg);
+          vt.textContent = fmt(val);
+        }
+        rect.addEventListener("mouseenter", (ev) => {
+          tip.style.display = "block";
+          tip.innerHTML = `<strong>${lbl} (${s.name})</strong><br>${fmt(val)}`;
+          tip.style.left = `${ev.clientX + 12}px`;
+          tip.style.top = `${ev.clientY - 12}px`;
+        });
+        rect.addEventListener("mouseleave", () => { tip.style.display = "none"; });
+      });
+
+      const xt = el("text", { x: cx, y: H - 9, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, fill: "#334155" }, svg);
+      xt.textContent = lbl;
+    });
+  }
+
+  function render() {
+    slider.value = String(curIdx);
+    const rOn = recAt(runOn, curIdx);
+    document.getElementById("stepReadout").textContent = `Step ${rOn.step} (Ep ${rOn.epoch})`;
+    document.getElementById("lossChip").textContent =
+      SERIES.map(s => `${s.name} ${recAt(s.run, curIdx).val_loss.toFixed(2)}`).join(" · ");
+    document.getElementById("gnormChip").textContent =
+      SERIES.map(s => `${s.name} ${recAt(s.run, curIdx).total_grad_norm.toFixed(2)}`).join(" · ");
+    document.getElementById("layerGradChip").textContent = `Step ${rOn.step} 기준`;
+    document.getElementById("actChip").textContent =
+      SERIES.map(s => `${s.name} ${recAt(s.run, curIdx).act_norms[0]}→${recAt(s.run, curIdx).act_norms.at(-1)}`).join(" | ");
+
+    drawLineWithCursor("lossSvg", true);
+    drawLineWithCursor("gnormSvg", false);
+    drawGroupedBars("layerGradSvg", DATA.meta.grad_modules, "layer_grad_norms", v => v >= 10 ? v.toFixed(1) : v.toFixed(2));
+    drawGroupedBars("actSvg", DATA.meta.act_stages, "act_norms", v => v.toFixed(1));
+  }
+
+  slider.addEventListener("input", (e) => { curIdx = Number(e.target.value); render(); });
+  document.getElementById("prevBtn").addEventListener("click", () => { curIdx = Math.max(0, curIdx - 1); render(); });
+  document.getElementById("nextBtn").addEventListener("click", () => { curIdx = Math.min(maxIdx, curIdx + 1); render(); });
+  document.getElementById("playBtn").addEventListener("click", (e) => {
+    playing = !playing;
+    if (playing) {
+      e.target.textContent = "⏸ 일시정지";
+      timer = setInterval(() => {
+        curIdx = (curIdx + 1) % (maxIdx + 1);
+        render();
+      }, 450);
+    } else {
+      e.target.textContent = "▶ 재생";
+      clearInterval(timer);
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

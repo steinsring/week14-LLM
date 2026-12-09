@@ -1,0 +1,1814 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Mini GPT 2D LLM Visualizer — bbycroft.net/llm 스타일</title>
+<style>
+  :root {
+    --bg: #F8F7F4;
+    --card: #FFFFFF;
+    --surface: #F2EFE9;
+    --surface-2: #EAE5DC;
+    --border: #E3DFD7;
+    --border-strong: #CCC6BA;
+    --ink: #18181B;
+    --ink-2: #52525B;
+    --muted: #8C8C96;
+    --blue: #2563EB;
+    --blue-soft: #EFF6FF;
+    --teal: #0D9488;
+    --teal-soft: #F0FDFA;
+    --coral: #E85D4A;
+    --coral-soft: #FEF2F0;
+    --amber: #D97706;
+    --amber-soft: #FFFBEB;
+    --violet: #7C3AED;
+    --violet-soft: #F5F3FF;
+    --emerald: #059669;
+    --emerald-soft: #ECFDF5;
+    --sans: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --mono: "JetBrains Mono", "Consolas", ui-monospace, SFMono-Regular, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.45;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Top Control Bar */
+  .topbar {
+    flex: 0 0 auto;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    z-index: 20;
+    box-shadow: 0 1px 4px rgba(15,23,42,0.04);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-right: 6px;
+  }
+  .brand-dot {
+    width: 10px; height: 10px; border-radius: 3px;
+    background: linear-gradient(135deg, var(--blue), var(--teal));
+  }
+  .brand h1 {
+    margin: 0; font-size: 14.5px; font-weight: 800; letter-spacing: -0.02em;
+  }
+  .brand-sub {
+    font-size: 11px; color: var(--ink-2); font-family: var(--mono);
+    background: var(--surface); padding: 2px 7px; border-radius: 999px; border: 1px solid var(--border);
+  }
+
+  .ctrl-group {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: var(--surface); border: 1px solid var(--border);
+    padding: 3px 6px; border-radius: 8px;
+  }
+  .ctrl-group label {
+    font-size: 11px; font-weight: 700; color: var(--ink-2); white-space: nowrap;
+  }
+  select, button {
+    font-family: var(--sans); font-size: 12px; color: var(--ink);
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 6px; padding: 4px 8px; cursor: pointer;
+  }
+  select:hover, button:hover { border-color: var(--blue); }
+  button.primary {
+    background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 700;
+  }
+  button.primary:hover { background: #1D4ED8; }
+  button.active-toggle {
+    background: var(--blue-soft); border-color: var(--blue); color: var(--blue); font-weight: 700;
+  }
+  button.icon-btn { padding: 4px 8px; font-family: var(--mono); font-weight: 700; }
+
+  .spacer { flex: 1; }
+
+  /* Main Split Workspace */
+  .workspace {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 1fr 390px;
+  }
+  @media (max-width: 1080px) {
+    body { overflow: auto; }
+    .workspace { grid-template-columns: 1fr; grid-template-rows: 65vh auto; }
+  }
+
+  /* 2D Blueprint Canvas */
+  .canvas-wrap {
+    position: relative;
+    overflow: hidden;
+    background-color: var(--bg);
+    background-image:
+      radial-gradient(#D5D0C5 1px, transparent 1px);
+    background-size: 20px 20px;
+    cursor: grab;
+    user-select: none;
+  }
+  .canvas-wrap.dragging { cursor: grabbing; }
+  svg#blueprint {
+    width: 100%; height: 100%; display: block;
+  }
+
+  /* Floating HUD on Canvas */
+  .canvas-hud {
+    position: absolute;
+    left: 12px; bottom: 12px;
+    display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+    background: rgba(255,255,255,0.92);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 6px 10px;
+    font-size: 11px; color: var(--ink-2);
+    box-shadow: 0 2px 10px rgba(15,23,42,0.06);
+    pointer-events: auto;
+  }
+  .legend-item { display: inline-flex; align-items: center; gap: 4px; }
+  .swatch {
+    width: 12px; height: 12px; border-radius: 3px; border: 1px solid rgba(0,0,0,0.12);
+  }
+  .zoom-readout {
+    font-family: var(--mono); font-weight: 700; color: var(--ink);
+    padding: 0 4px;
+  }
+
+  /* Floating Hover Tooltip */
+  .cell-tooltip {
+    position: absolute;
+    pointer-events: none;
+    z-index: 30;
+    background: rgba(24,24,27,0.94);
+    color: #FAFAFA;
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 11.5px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.22);
+    max-width: 310px;
+    display: none;
+  }
+  .cell-tooltip .tt-title { font-family: var(--mono); font-weight: 700; color: #93C5FD; margin-bottom: 2px; }
+  .cell-tooltip .tt-val { font-family: var(--mono); font-size: 12.5px; font-weight: 700; color: #FDE68A; }
+  .cell-tooltip .tt-sub { font-size: 10.5px; color: #D4D4D8; margin-top: 2px; }
+
+  /* Right Sidebar */
+  .sidebar {
+    background: var(--card);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .walk-header {
+    padding: 12px 14px 10px;
+    border-bottom: 1px solid var(--border);
+    background: #FCFCFA;
+  }
+  .walk-nav {
+    display: flex; align-items: center; gap: 6px; margin-bottom: 8px;
+  }
+  .walk-nav select { flex: 1; min-width: 0; font-weight: 700; }
+  .progress-track {
+    height: 5px; background: var(--surface); border-radius: 999px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; background: var(--blue); border-radius: 999px; transition: width 0.25s ease;
+  }
+
+  .sidebar-body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .step-tag-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .step-num-pill {
+    font-family: var(--mono); font-size: 11px; font-weight: 700;
+    padding: 2px 8px; border-radius: 999px; white-space: nowrap; flex-shrink: 0;
+    background: var(--blue-soft); color: var(--blue); border: 1px solid #BFDBFE;
+  }
+  .src-pill {
+    font-family: var(--mono); font-size: 10.5px; color: var(--ink-2);
+    background: var(--surface); padding: 2px 7px; border-radius: 6px;
+  }
+  .step-title { margin: 4px 0 6px; font-size: 16px; font-weight: 800; letter-spacing: -0.02em; }
+  .step-desc { margin: 0; font-size: 12.5px; color: var(--ink-2); line-height: 1.58; }
+
+  .shape-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+  .shape-badge {
+    font-family: var(--mono); font-size: 11px; font-weight: 600;
+    background: var(--surface); border: 1px solid var(--border);
+    padding: 2px 7px; border-radius: 6px; color: var(--ink);
+  }
+
+  .panel-card {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 12px;
+    background: #FCFCFA;
+  }
+  .panel-card h3 {
+    margin: 0 0 6px; font-size: 12px; font-weight: 800;
+    text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-2);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .math-box {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 8px 10px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .kv-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px;
+  }
+  .kv-item {
+    background: var(--card); border: 1px solid var(--border); border-radius: 7px; padding: 6px 8px;
+  }
+  .kv-item .k { font-size: 10px; color: var(--muted); font-weight: 700; }
+  .kv-item .v { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--ink); }
+
+  /* Output Prediction & Temperature Control */
+  .temp-row {
+    display: flex; align-items: center; gap: 8px; margin: 6px 0 8px; font-size: 11.5px;
+  }
+  .temp-row input[type=range] { flex: 1; accent-color: var(--blue); }
+  .cand-list { display: flex; flex-direction: column; gap: 5px; }
+  .cand-row {
+    display: grid; grid-template-columns: 74px 1fr 56px; align-items: center; gap: 7px;
+    font-size: 11.5px;
+  }
+  .cand-tok {
+    font-family: var(--mono); font-weight: 700; padding: 2px 5px;
+    background: var(--surface); border-radius: 5px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .cand-track { height: 9px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+  .cand-fill { height: 100%; background: var(--blue); border-radius: 999px; }
+  .cand-row.top1 .cand-tok { background: var(--emerald-soft); color: var(--emerald); }
+  .cand-row.top1 .cand-fill { background: var(--emerald); }
+  .cand-pct { font-family: var(--mono); font-size: 11px; text-align: right; color: var(--ink-2); }
+
+  .gen-preview {
+    margin-top: 8px; padding: 8px 10px; border-radius: 7px;
+    background: var(--emerald-soft); border: 1px solid #A7F3D0;
+    font-size: 12px;
+  }
+  .gen-preview .lbl { font-size: 10.5px; font-weight: 800; color: var(--emerald); margin-bottom: 2px; }
+  .gen-preview .txt { font-family: var(--sans); font-weight: 600; color: var(--ink); word-break: break-all; }
+
+  .param-bar { display: flex; flex-direction: column; gap: 4px; }
+  .param-row {
+    display: grid; grid-template-columns: 95px 1fr 74px; align-items: center; gap: 6px;
+    font-size: 11px;
+  }
+  .param-row .p-track { height: 7px; background: var(--surface-2); border-radius: 4px; overflow: hidden; }
+  .param-row .p-fill { height: 100%; border-radius: 4px; }
+  .param-row .p-num { font-family: var(--mono); text-align: right; color: var(--ink-2); }
+
+  /* SVG styling classes */
+  .node-card { transition: opacity 0.2s ease, filter 0.2s ease; }
+  .node-card.dimmed { opacity: 0.36; }
+  .node-card.focused > rect.card-bg { stroke: var(--blue); stroke-width: 2.2; }
+  .hm-cell { cursor: crosshair; }
+  .hm-cell:hover { stroke: #18181B; stroke-width: 1.4; }
+  .hm-cell.pinned { stroke: #F59E0B; stroke-width: 2; }
+  .hm-cell.dep-src { stroke: #2563EB; stroke-width: 1.7; }
+  .dep-arrow { fill: none; stroke-width: 1.8; stroke-linecap: round; opacity: 0.9; pointer-events: none; }
+  .clickable-svg { cursor: pointer; }
+  .clickable-svg:hover rect { filter: brightness(0.96); }
+  .kbd-hint { font-size: 10.5px; color: var(--muted); text-align: center; padding-top: 4px; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-dot"></div>
+    <h1>Mini GPT 2D Visualizer</h1>
+    <span class="brand-sub" id="modelBadge">loading...</span>
+  </div>
+
+  <div class="ctrl-group">
+    <label for="modelSelect">모델</label>
+    <select id="modelSelect"></select>
+  </div>
+
+  <div class="ctrl-group">
+    <label for="promptSelect">프롬프트</label>
+    <select id="promptSelect"></select>
+  </div>
+
+  <div class="ctrl-group">
+    <label for="layerSelect">Block</label>
+    <select id="layerSelect"></select>
+    <label for="headSelect">Head</label>
+    <select id="headSelect"></select>
+    <label for="sliceSelect">Dim</label>
+    <select id="sliceSelect"></select>
+  </div>
+
+  <div class="spacer"></div>
+
+  <div class="ctrl-group">
+    <button class="icon-btn" id="zoomOutBtn" title="축소 (-)">−</button>
+    <button class="icon-btn" id="zoomResetBtn" title="100%">100%</button>
+    <button class="icon-btn" id="zoomInBtn" title="확대 (+)">+</button>
+    <button id="fitBtn" title="전체 맞춤">Fit</button>
+    <button id="autoFocusBtn" class="active-toggle" title="단계 이동 시 해당 블록으로 자동 이동">Auto-Focus</button>
+  </div>
+</header>
+
+<div class="workspace">
+  <div class="canvas-wrap" id="canvasWrap">
+    <svg id="blueprint" xmlns="http://www.w3.org/2000/svg"></svg>
+
+    <div class="cell-tooltip" id="cellTooltip">
+      <div class="tt-title" id="ttTitle"></div>
+      <div class="tt-val" id="ttVal"></div>
+      <div class="tt-sub" id="ttSub"></div>
+    </div>
+
+    <div class="canvas-hud">
+      <span class="zoom-readout" id="zoomReadout">100%</span>
+      <span class="legend-item"><span class="swatch" style="background:#2563EB"></span>음수(−)</span>
+      <span class="legend-item"><span class="swatch" style="background:#FFFFFF"></span>0</span>
+      <span class="legend-item"><span class="swatch" style="background:#E85D4A"></span>양수(+)</span>
+      <span class="legend-item"><span class="swatch" style="background:linear-gradient(90deg,#FFFFFF,#2563EB)"></span>Attn [0,1]</span>
+      <span class="legend-item"><span class="swatch" style="background:repeating-linear-gradient(45deg,#E2E8F0,#E2E8F0 3px,#CBD5E1 3px,#CBD5E1 6px)"></span>Causal Mask (−∞)</span>
+      <span>· 드래그 이동 · 휠 확대/축소 · 셀 클릭 고정</span>
+    </div>
+  </div>
+
+  <aside class="sidebar">
+    <div class="walk-header">
+      <div class="walk-nav">
+        <button class="icon-btn" id="prevStepBtn" title="이전 단계 (←)">◀ 이전</button>
+        <select id="stepSelect"></select>
+        <button class="primary" id="nextStepBtn" title="다음 단계 (→)">다음 ▶</button>
+        <button id="playBtn" title="자동 재생 (Space)">▶</button>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+
+    <div class="sidebar-body">
+      <div>
+        <div class="step-tag-row">
+          <span class="step-num-pill" id="stepNumPill">STEP 1 / 13</span>
+          <span class="src-pill" id="stepSrcPill">src/model.py</span>
+        </div>
+        <h2 class="step-title" id="stepTitle"></h2>
+        <p class="step-desc" id="stepDesc"></p>
+        <div class="shape-row" id="stepShapes"></div>
+      </div>
+
+      <div class="panel-card" id="inspectorCard">
+        <h3>
+          <span>셀 수식 인스펙터</span>
+          <button id="clearPinBtn" style="font-size:10.5px;padding:2px 6px;display:none;">고정 해제</button>
+        </h3>
+        <div class="math-box" id="inspectorMath">캔버스의 히트맵 셀에 마우스를 올리거나 클릭하면 정확한 수치·의존 셀·수식을 보여줍니다.</div>
+      </div>
+
+      <div class="panel-card" id="outputCard">
+        <h3>
+          <span>다음 토큰 예측 (LM Head)</span>
+          <select id="outPosSelect" style="font-size:11px;padding:2px 6px;"></select>
+        </h3>
+        <div class="temp-row">
+          <span>Temp <strong class="mono" id="tempVal">1.0</strong></span>
+          <input id="tempSlider" type="range" min="0.2" max="2.0" step="0.1" value="1.0" />
+          <span class="mono" id="entropyVal" style="color:var(--ink-2)">H=-</span>
+        </div>
+        <div class="cand-list" id="candList"></div>
+        <div class="gen-preview">
+          <div class="lbl">Greedy 8-Token 이어쓰기 (실제 모델 출력)</div>
+          <div class="txt" id="greedyText"></div>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <h3>
+          <span>모델 파라미터 &amp; 체크포인트</span>
+          <span class="mono" id="totalParamsLbl" style="color:var(--blue)"></span>
+        </h3>
+        <div class="kv-grid" id="ckptMetaGrid" style="margin-bottom:8px;"></div>
+        <div class="param-bar" id="paramBreakdown"></div>
+      </div>
+
+      <div class="kbd-hint">단축키: ← / → 단계 이동 · Space 재생/정지 · F 전체 맞춤</div>
+    </div>
+  </aside>
+</div>
+
+<script id="trace-data" type="application/json">__TRACE_DATA_JSON__</script>
+<script>
+(() => {
+  "use strict";
+
+  const DATA = JSON.parse(document.getElementById("trace-data").textContent);
+
+  const STEPS = [
+    {
+      id: "overview",
+      title: "전체 GPT 순전파 아키텍처",
+      src: "src/model.py · GPTModel",
+      focus: "overview",
+      desc: "입력 문장이 BPE 토큰 ID로 변환된 뒤, 임베딩과 N개의 TransformerBlock을 통과해 각 위치의 다음 토큰 확률 분포(logits)를 만드는 전체 흐름입니다. 왼쪽 회색 레일이 잔차 스트림(Residual Stream)입니다.",
+      shapes: (m, p) => [`in_idx (${p.seq_len})`, `hidden (${p.seq_len}, ${m.config.emb_dim})`, `logits (${p.seq_len}, ${m.config.vocab_size})`]
+    },
+    {
+      id: "bpe",
+      title: "01. Byte-level BPE 토큰화",
+      src: "src/bpe.py · BPETokenizer",
+      focus: "tokens",
+      desc: "한국어 원문을 UTF-8 바이트 시퀀스로 바꾼 뒤 학습된 병합 규칙(merges)을 순서대로 적용해 서브워드 토큰 ID로 묶습니다. 공백은 ·, 줄바꿈은 ↵로 표시됩니다.",
+      shapes: (m, p) => [`T = ${p.seq_len} tokens`, `vocab = ${m.config.vocab_size}`]
+    },
+    {
+      id: "emb",
+      title: "02. Token + Position 임베딩",
+      src: "src/model.py · tok_emb + pos_emb",
+      focus: "embeddings",
+      desc: "각 토큰 ID를 tok_emb 테이블에서 조회하고(단어 의미), 위치 인덱스 0..T-1을 pos_emb에서 조회해(순서 정보) 더해 초기 잔차 스트림 x₀를 만듭니다.",
+      shapes: (m, p) => [`tok_emb (${p.seq_len}, ${m.config.emb_dim})`, `pos_emb (${p.seq_len}, ${m.config.emb_dim})`, `x₀ (${p.seq_len}, ${m.config.emb_dim})`]
+    },
+    {
+      id: "ln1",
+      title: "03. Pre-LN LayerNorm 1",
+      src: "src/model.py · LayerNorm.forward",
+      focus: "ln1",
+      desc: "Attention에 들어가기 직전, 각 토큰 벡터(마지막 차원 C)의 평균과 편향 분산을 구해 정규화(μ=0, σ=1)한 뒤 학습된 scale·shift를 곱하고 더합니다.",
+      shapes: (m, p) => [`x_in (${p.seq_len}, ${m.config.emb_dim})`, `norm1 (${p.seq_len}, ${m.config.emb_dim})`]
+    },
+    {
+      id: "qkv",
+      title: "04. Q · K · V 투영과 Head 분리",
+      src: "src/attention.py · MultiHeadAttention",
+      focus: "qkv",
+      desc: "정규화된 입력에 W_query, W_key, W_value를 곱한 뒤 emb_dim을 H개 head(각 head_dim=D)로 분할합니다. 위쪽 Head 스트립에서 다른 Head를 클릭해 전환할 수 있습니다.",
+      shapes: (m, p) => {
+        const H = m.config.n_heads, D = m.config.emb_dim / H;
+        return [`Q,K,V (${H}, ${p.seq_len}, ${D})`, `head_dim = ${D}`];
+      }
+    },
+    {
+      id: "scores",
+      title: "05. Scaled Dot-Product & Causal Mask",
+      src: "src/attention_practice.py · scaled_dot_product_attention",
+      focus: "scores",
+      desc: "Q와 Kᵀ의 내적을 √D(√32≈5.66)로 나눠 분산을 안정화한 뒤, 미래 토큰 위치(j > i, 상삼각)를 -∞로 가려 자기회귀 인과성을 보장합니다.",
+      shapes: (m, p) => [`scores (${p.seq_len}, ${p.seq_len})`, `scale = 1/√${m.config.emb_dim / m.config.n_heads}`]
+    },
+    {
+      id: "softmax",
+      title: "06. Softmax Attention 가중치",
+      src: "src/attention_practice.py · softmax(dim=-1)",
+      focus: "weights",
+      desc: "Key 방향(각 행)으로 Softmax를 취하면 마스크된 미래 칸은 정확히 0이 되고, 현재·과거 토큰 비중의 합이 1.0이 됩니다.",
+      shapes: (m, p) => [`attn_weights (${p.seq_len}, ${p.seq_len})`, `row sum = 1.0`]
+    },
+    {
+      id: "mha_out",
+      title: "07. Value 가중합 & Head 결합 (out_proj)",
+      src: "src/attention.py · out_proj",
+      focus: "mha_out",
+      desc: "Attention 가중치로 V를 가중합해 각 Head 출력을 만든 뒤, H개 Head를 이어붙여(Concat) out_proj 선형층으로 차원 간 정보를 섞습니다.",
+      shapes: (m, p) => {
+        const H = m.config.n_heads, D = m.config.emb_dim / H;
+        return [`head_out (${H}, ${p.seq_len}, ${D})`, `concat→out_proj (${p.seq_len}, ${m.config.emb_dim})`]
+      }
+    },
+    {
+      id: "res1",
+      title: "08. 첫 번째 잔차 연결 (Residual Add 1)",
+      src: "src/model.py · x = x + shortcut",
+      focus: "res1",
+      desc: "블록 입력 x_in과 Attention 출력 mha_out을 원소별로 더합니다. 잔차 경로 덕분에 깊은 층에서도 기울기와 기존 토큰 표현이 보존됩니다.",
+      shapes: (m, p) => [`res1 = x_in + mha_out (${p.seq_len}, ${m.config.emb_dim})`]
+    },
+    {
+      id: "ffn",
+      title: "09. Pre-LN 2 & FeedForward + GELU",
+      src: "src/model.py · FeedForward & GELU",
+      focus: "ffn",
+      desc: "norm2로 정규화한 뒤 각 토큰을 독립적으로 4×emb_dim 차원으로 확장하고, 부드러운 비선형 GELU를 거친 후 다시 emb_dim으로 축소합니다.",
+      shapes: (m, p) => [`fc1 (${p.seq_len}, ${4 * m.config.emb_dim})`, `GELU`, `fc2 (${p.seq_len}, ${m.config.emb_dim})`]
+    },
+    {
+      id: "res2",
+      title: "10. 두 번째 잔차 연결 (Block 출력)",
+      src: "src/model.py · TransformerBlock.forward",
+      focus: "res2",
+      desc: "res1에 FFN 출력을 더해 현재 TransformerBlock의 최종 출력 res2를 만듭니다. 이 출력이 다음 Block의 입력으로 들어갑니다.",
+      shapes: (m, p) => [`res2 = res1 + ff_out (${p.seq_len}, ${m.config.emb_dim})`]
+    },
+    {
+      id: "stack",
+      title: "11. N개 TransformerBlock 반복 누적",
+      src: "src/model.py · self.trf_blocks",
+      focus: "stack",
+      desc: "위아래 블록 알약(Pill)은 각 층을 통과하며 토큰 벡터의 L2 노름이 어떻게 변화하는지 보여줍니다. 아무 블록이나 클릭하면 해당 층 내부를 펼쳐 볼 수 있습니다.",
+      shapes: (m, p) => [`n_layers = ${m.config.n_layers} blocks`, `L2 norm tracking`]
+    },
+    {
+      id: "output",
+      title: "12. Final LayerNorm & LM Head 확률",
+      src: "src/model.py · final_norm → out_head",
+      focus: "output",
+      desc: "마지막 블록 출력을 final_norm으로 정규화한 뒤 out_head(Linear C→V)로 어휘 전체 점수(logits)를 계산하고, Softmax로 다음 토큰 확률을 얻습니다.",
+      shapes: (m, p) => [`final_norm (${p.seq_len}, ${m.config.emb_dim})`, `logits (${p.seq_len}, ${m.config.vocab_size})`]
+    }
+  ];
+
+  // State
+  const state = {
+    modelIdx: 0,
+    promptIdx: 0,
+    layerIdx: 0,
+    headIdx: 0,
+    sliceIdx: 0,
+    stepIdx: 0,
+    outPosIdx: null, // defaults to last token
+    temp: 1.0,
+    autoFocus: true,
+    playing: false,
+    playTimer: null,
+    pinnedCell: null, // { id, tensor, row, col, ... }
+    hoverCell: null,
+    pan: { x: 40, y: 20, scale: 1.0 },
+    targetPan: null
+  };
+
+  // DOM refs
+  const svg = document.getElementById("blueprint");
+  const canvasWrap = document.getElementById("canvasWrap");
+  const modelSelect = document.getElementById("modelSelect");
+  const promptSelect = document.getElementById("promptSelect");
+  const layerSelect = document.getElementById("layerSelect");
+  const headSelect = document.getElementById("headSelect");
+  const sliceSelect = document.getElementById("sliceSelect");
+  const stepSelect = document.getElementById("stepSelect");
+  const outPosSelect = document.getElementById("outPosSelect");
+  const cellTooltip = document.getElementById("cellTooltip");
+
+  const NS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs = {}, parent = null) {
+    const node = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v !== null && v !== undefined) node.setAttribute(k, String(v));
+    }
+    if (parent) parent.appendChild(node);
+    return node;
+  }
+
+  function gelu(x) {
+    return 0.5 * x * (1 + Math.tanh(Math.sqrt(2 / Math.PI) * (x + 0.044715 * x * x * x)));
+  }
+
+  function getModel() { return DATA.models[state.modelIdx]; }
+  function getPrompt() { return getModel().prompts[state.promptIdx]; }
+  function getLayer() { return getPrompt().layers[state.layerIdx]; }
+
+  // Diverging color: negative -> blue (#2563EB), 0 -> white, positive -> coral (#E85D4A)
+  function colorSigned(v, absMax) {
+    const m = Math.max(absMax || 1, 1e-6);
+    const t = Math.max(-1, Math.min(1, v / m));
+    if (t >= 0) {
+      const r = Math.round(255 + (232 - 255) * t);
+      const g = Math.round(255 + (93 - 255) * t);
+      const b = Math.round(255 + (74 - 255) * t);
+      return `rgb(${r},${g},${b})`;
+    } else {
+      const a = -t;
+      const r = Math.round(255 + (37 - 255) * a);
+      const g = Math.round(255 + (99 - 255) * a);
+      const b = Math.round(255 + (235 - 255) * a);
+      return `rgb(${r},${g},${b})`;
+    }
+  }
+
+  function colorProb(p) {
+    const t = Math.max(0, Math.min(1, p));
+    const r = Math.round(255 + (37 - 255) * t);
+    const g = Math.round(255 + (99 - 255) * t);
+    const b = Math.round(255 + (235 - 255) * t);
+    return `rgb(${r},${g},${b})`;
+  }
+
+  function maxAbsMatrix(mat) {
+    let m = 0.01;
+    for (let i = 0; i < mat.length; i++) {
+      const row = mat[i];
+      for (let j = 0; j < row.length; j++) {
+        const a = Math.abs(row[j]);
+        if (a > m) m = a;
+      }
+    }
+    return m;
+  }
+
+  // Cell registry for dependency arrows & lookup
+  let cellMap = new Map(); // key: `${tensorKey}:${r}:${c}` -> { x, y, w, h, val, rectEl, info }
+  let focusBoxes = {};     // focusName -> { x, y, w, h }
+  let overlayLayer = null;
+  let rootG = null;
+
+  function populateDropdowns() {
+    modelSelect.innerHTML = DATA.models.map((m, i) => `<option value="${i}">${m.name}</option>`).join("");
+    modelSelect.value = String(state.modelIdx);
+
+    const m = getModel();
+    promptSelect.innerHTML = m.prompts.map((p, i) => `<option value="${i}">${p.prompt} (${p.seq_len} tok)</option>`).join("");
+    promptSelect.value = String(state.promptIdx);
+
+    layerSelect.innerHTML = Array.from({ length: m.config.n_layers }, (_, i) => `<option value="${i}">Block ${i}</option>`).join("");
+    if (state.layerIdx >= m.config.n_layers) state.layerIdx = 0;
+    layerSelect.value = String(state.layerIdx);
+
+    headSelect.innerHTML = Array.from({ length: m.config.n_heads }, (_, i) => `<option value="${i}">Head ${i}</option>`).join("");
+    if (state.headIdx >= m.config.n_heads) state.headIdx = 0;
+    headSelect.value = String(state.headIdx);
+
+    const D = m.config.emb_dim / m.config.n_heads;
+    const nSlices = Math.ceil(m.config.emb_dim / D);
+    sliceSelect.innerHTML = Array.from({ length: nSlices }, (_, i) =>
+      `<option value="${i}">dim ${i * D}..${(i + 1) * D - 1}</option>`
+    ).join("");
+    if (state.sliceIdx >= nSlices) state.sliceIdx = 0;
+    sliceSelect.value = String(state.sliceIdx);
+
+    stepSelect.innerHTML = STEPS.map((s, i) => `<option value="${i}">${s.title}</option>`).join("");
+    stepSelect.value = String(state.stepIdx);
+
+    const p = getPrompt();
+    if (state.outPosIdx === null || state.outPosIdx >= p.seq_len) state.outPosIdx = p.seq_len - 1;
+    outPosSelect.innerHTML = p.tokens.map(t => `<option value="${t.pos}">pos ${t.pos}: ${t.label}</option>`).join("");
+    outPosSelect.value = String(state.outPosIdx);
+
+    document.getElementById("modelBadge").textContent =
+      `${m.config.n_layers}L · ${m.config.n_heads}H · ${m.config.emb_dim}d · ${(m.params.total / 1e6).toFixed(2)}M params`;
+  }
+
+  function applyTransform() {
+    if (!rootG) return;
+    rootG.setAttribute("transform", `translate(${state.pan.x.toFixed(1)}, ${state.pan.y.toFixed(1)}) scale(${state.pan.scale.toFixed(4)})`);
+    document.getElementById("zoomReadout").textContent = `${Math.round(state.pan.scale * 100)}%`;
+  }
+
+  function animateToBox(box, padding = 40) {
+    if (!box) return;
+    const rect = canvasWrap.getBoundingClientRect();
+    const cw = Math.max(rect.width, 320);
+    const ch = Math.max(rect.height, 260);
+    const sx = (cw - padding * 2) / box.w;
+    const sy = (ch - padding * 2) / box.h;
+    const targetScale = Math.max(0.45, Math.min(1.65, Math.min(sx, sy)));
+    const targetX = cw / 2 - (box.x + box.w / 2) * targetScale;
+    const targetY = ch / 2 - (box.y + box.h / 2) * targetScale;
+
+    const start = { ...state.pan };
+    const t0 = performance.now();
+    const dur = 280;
+    function tick(now) {
+      const u = Math.min(1, (now - t0) / dur);
+      const ease = 1 - Math.pow(1 - u, 3);
+      state.pan.x = start.x + (targetX - start.x) * ease;
+      state.pan.y = start.y + (targetY - start.y) * ease;
+      state.pan.scale = start.scale + (targetScale - start.scale) * ease;
+      applyTransform();
+      if (u < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  function fitCanvas() {
+    animateToBox(focusBoxes.overview, 26);
+  }
+
+  function renderHeatmap(parent, opts) {
+    const {
+      x, y, mat, rows, cols, cellW, cellH,
+      tensorKey, colorMode = "signed", absMax = null,
+      causalMask = false, rowLabels = null, colLabels = null,
+      colOffset = 0, labelMeta = null, extraTransform = null
+    } = opts;
+
+    const scaleMax = absMax !== null ? absMax : maxAbsMatrix(mat);
+    const g = el("g", { transform: `translate(${x}, ${y})` }, parent);
+
+    if (rowLabels) {
+      for (let r = 0; r < rows; r++) {
+        const txt = el("text", {
+          x: -5, y: r * cellH + cellH * 0.72,
+          "text-anchor": "end", "font-size": 9.5, "font-family": "var(--mono)", fill: "#52525B"
+        }, g);
+        txt.textContent = rowLabels[r];
+      }
+    }
+    if (colLabels) {
+      for (let c = 0; c < cols; c++) {
+        const cx = c * cellW + cellW / 2;
+        const txt = el("text", {
+          x: cx, y: -4,
+          "text-anchor": "middle", "font-size": 8.5, "font-family": "var(--mono)", fill: "#71717A"
+        }, g);
+        txt.textContent = colLabels[c];
+      }
+    }
+
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const rawVal = mat[r][c + colOffset];
+        const val = extraTransform ? extraTransform(rawVal, r, c + colOffset) : rawVal;
+        const masked = causalMask && c > r;
+        let fill = "#FFFFFF";
+        if (masked) {
+          fill = "url(#hatchPattern)";
+        } else if (colorMode === "prob") {
+          fill = colorProb(val);
+        } else {
+          fill = colorSigned(val, scaleMax);
+        }
+        const cx = x + c * cellW;
+        const cy = y + r * cellH;
+        const rect = el("rect", {
+          x: c * cellW, y: r * cellH, width: cellW, height: cellH,
+          fill, stroke: "#E5E7EB", "stroke-width": 0.45,
+          class: "hm-cell"
+        }, g);
+
+        const actualCol = c + colOffset;
+        const info = {
+          tensorKey, row: r, col: actualCol, dispCol: c,
+          val, rawVal, masked,
+          x: cx, y: cy, w: cellW, h: cellH,
+          meta: labelMeta,
+          rectEl: rect
+        };
+        cellMap.set(`${tensorKey}:${r}:${actualCol}`, info);
+
+        rect.addEventListener("mouseenter", (ev) => onCellEnter(info, ev));
+        rect.addEventListener("mousemove", (ev) => moveTooltip(ev));
+        rect.addEventListener("mouseleave", onCellLeave);
+        rect.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          onCellClick(info);
+        });
+      }
+    }
+
+    el("rect", {
+      x: 0, y: 0, width: cols * cellW, height: rows * cellH,
+      fill: "none", stroke: "#94A3B8", "stroke-width": 0.9
+    }, g);
+  }
+
+  function renderCard(parent, { id, x, y, w, h, title, subtitle, accent = "#2563EB", focusGroup = null }) {
+    const g = el("g", { class: "node-card", "data-focus": focusGroup || id }, parent);
+    el("rect", {
+      class: "card-bg",
+      x, y, width: w, height: h, rx: 10, ry: 10,
+      fill: "#FFFFFF", stroke: "#D4CFC4", "stroke-width": 1.2
+    }, g);
+    el("rect", {
+      x, y, width: w, height: 24, rx: 10, ry: 10,
+      fill: "#F7F5F0"
+    }, g);
+    el("rect", { x, y: y + 16, width: w, height: 8, fill: "#F7F5F0" }, g);
+    el("line", { x1: x, y1: y + 24, x2: x + w, y2: y + 24, stroke: "#E6E3DC", "stroke-width": 1 }, g);
+    el("circle", { cx: x + 12, cy: y + 12, r: 4, fill: accent }, g);
+    const tEl = el("text", {
+      x: x + 21, y: y + 15.5,
+      "font-size": 11.5, "font-weight": 800, fill: "#18181B"
+    }, g);
+    tEl.textContent = title;
+    if (subtitle) {
+      const sEl = el("text", {
+        x: x + w - 10, y: y + 15.5, "text-anchor": "end",
+        "font-size": 10, "font-family": "var(--mono)", fill: "#52525B"
+      }, g);
+      sEl.textContent = subtitle;
+    }
+    return g;
+  }
+
+  function renderBlueprint() {
+    svg.innerHTML = "";
+    cellMap.clear();
+    focusBoxes = {};
+
+    const m = getModel();
+    const p = getPrompt();
+    const L = getLayer();
+    const T = p.seq_len;
+    const C = m.config.emb_dim;
+    const H = m.config.n_heads;
+    const D = C / H; // 32
+    const sliceOffset = state.sliceIdx * D;
+    const headIdx = state.headIdx;
+
+    // Defs: arrowhead & causal hatch pattern
+    const defs = el("defs", {}, svg);
+    const marker = el("marker", {
+      id: "arrowHead", viewBox: "0 0 10 10", refX: 7, refY: 5,
+      markerWidth: 6, markerHeight: 6, orient: "auto-start-reverse"
+    }, defs);
+    el("path", { d: "M 0 1.5 L 8 5 L 0 8.5 z", fill: "#94A3B8" }, marker);
+
+    const markerBlue = el("marker", {
+      id: "arrowBlue", viewBox: "0 0 10 10", refX: 7, refY: 5,
+      markerWidth: 6, markerHeight: 6, orient: "auto-start-reverse"
+    }, defs);
+    el("path", { d: "M 0 1.5 L 8 5 L 0 8.5 z", fill: "#2563EB" }, markerBlue);
+
+    const pat = el("pattern", {
+      id: "hatchPattern", width: 6, height: 6, patternUnits: "userSpaceOnUse",
+      patternTransform: "rotate(45)"
+    }, defs);
+    el("rect", { width: 6, height: 6, fill: "#F1F5F9" }, pat);
+    el("line", { x1: 0, y1: 0, x2: 0, y2: 6, stroke: "#CBD5E1", "stroke-width": 2 }, pat);
+
+    rootG = el("g", { id: "rootGroup" }, svg);
+    const wiresG = el("g", { id: "wiresLayer" }, rootG);
+    const nodesG = el("g", { id: "nodesLayer" }, rootG);
+    overlayLayer = el("g", { id: "overlayLayer" }, rootG);
+
+    const rowLabels = p.tokens.map(t => `${t.pos}:${t.label.slice(0, 4)}`);
+    const tokShortLabels = p.tokens.map(t => t.label.slice(0, 3));
+    const dimW = 8.2;
+    const rowH = Math.max(15, Math.min(20, Math.round(115 / T)));
+    const matW = D * dimW;       // ~262px for 32 dims
+    const matH = T * rowH;       // ~100..160px
+    const sqCell = Math.max(24, Math.min(34, Math.round(145 / T)));
+    const sqSize = T * sqCell;
+
+    const railX = 56;
+    const mainX = 110;
+    const scW = Math.max(sqSize + 72, 215);
+    const scH = sqSize + 60;
+    const sqPadX = Math.max(54, Math.round((scW - sqSize) / 2));
+    let curY = 20;
+
+    function wire(x1, y1, x2, y2, color = "#94A3B8", dashed = false) {
+      const midY = (y1 + y2) / 2;
+      const d = Math.abs(x1 - x2) < 2
+        ? `M ${x1} ${y1} L ${x2} ${y2}`
+        : `M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}`;
+      el("path", {
+        d, fill: "none", stroke: color, "stroke-width": 1.6,
+        "stroke-dasharray": dashed ? "4 3" : null,
+        "marker-end": "url(#arrowHead)"
+      }, wiresG);
+    }
+
+    function plusNode(cx, cy, label = "+") {
+      const g = el("g", {}, nodesG);
+      el("circle", { cx, cy, r: 12, fill: "#FFFFFF", stroke: "#2563EB", "stroke-width": 1.8 }, g);
+      const t = el("text", {
+        x: cx, y: cy + 4.5, "text-anchor": "middle",
+        "font-size": 14, "font-weight": 800, fill: "#2563EB"
+      }, g);
+      t.textContent = label;
+    }
+
+    // ============ STAGE 1: BPE TOKENS ============
+    const tokCardH = 78;
+    const tokCardW = Math.max(760, T * 108 + 28);
+    const tokCard = renderCard(nodesG, {
+      id: "tokensCard", x: mainX, y: curY, w: tokCardW, h: tokCardH,
+      title: `1. Byte-level BPE 입력 토큰 (T = ${T})`,
+      subtitle: `prompt: "${p.prompt}"`,
+      accent: "#0D9488", focusGroup: "tokens"
+    });
+    p.tokens.forEach((tk, i) => {
+      const bx = mainX + 14 + i * 106;
+      const by = curY + 32;
+      el("rect", {
+        x: bx, y: by, width: 98, height: 38, rx: 7,
+        fill: "#F0FDFA", stroke: "#5EEAD4", "stroke-width": 1.1
+      }, tokCard);
+      const t1 = el("text", { x: bx + 49, y: by + 16, "text-anchor": "middle", "font-size": 12.5, "font-weight": 800, fill: "#134E4A" }, tokCard);
+      t1.textContent = tk.label;
+      const t2 = el("text", { x: bx + 49, y: by + 30, "text-anchor": "middle", "font-size": 9.5, "font-family": "var(--mono)", fill: "#0F766E" }, tokCard);
+      t2.textContent = `pos ${tk.pos} · id ${tk.id}`;
+    });
+    focusBoxes.tokens = { x: mainX - 15, y: curY - 12, w: tokCardW + 30, h: tokCardH + 24 };
+    const tokensBottomY = curY + tokCardH;
+    curY += tokCardH + 28;
+
+    // ============ STAGE 2: EMBEDDINGS ============
+    const embCardW = matW + 70;
+    const embCardH = matH + 46;
+    const tokEmbX = mainX;
+    const posEmbX = mainX + embCardW + 36;
+    const x0X = posEmbX + embCardW + 64;
+
+    wire(mainX + 160, tokensBottomY, tokEmbX + embCardW / 2, curY);
+    wire(mainX + 320, tokensBottomY, posEmbX + embCardW / 2, curY);
+
+    const tokEmbCard = renderCard(nodesG, {
+      id: "tokEmbCard", x: tokEmbX, y: curY, w: embCardW, h: embCardH,
+      title: "tok_emb(idx)", subtitle: `(${T}, ${C}) · d${sliceOffset}..${sliceOffset + D - 1}`,
+      accent: "#0D9488", focusGroup: "embeddings"
+    });
+    renderHeatmap(tokEmbCard, {
+      x: tokEmbX + 54, y: curY + 34, mat: p.embeddings.tok_emb,
+      rows: T, cols: D, cellW: dimW, cellH: rowH, colOffset: sliceOffset,
+      tensorKey: "tok_emb", rowLabels
+    });
+
+    const posEmbCard = renderCard(nodesG, {
+      id: "posEmbCard", x: posEmbX, y: curY, w: embCardW, h: embCardH,
+      title: "pos_emb(0..T-1)", subtitle: `(${T}, ${C})`,
+      accent: "#0D9488", focusGroup: "embeddings"
+    });
+    renderHeatmap(posEmbCard, {
+      x: posEmbX + 54, y: curY + 34, mat: p.embeddings.pos_emb,
+      rows: T, cols: D, cellW: dimW, cellH: rowH, colOffset: sliceOffset,
+      tensorKey: "pos_emb", rowLabels
+    });
+
+    const x0Card = renderCard(nodesG, {
+      id: "x0Card", x: x0X, y: curY, w: embCardW, h: embCardH,
+      title: "x₀ = tok_emb + pos_emb", subtitle: `L2=${p.embeddings.x0_stats.l2}`,
+      accent: "#2563EB", focusGroup: "embeddings"
+    });
+    renderHeatmap(x0Card, {
+      x: x0X + 54, y: curY + 34, mat: p.embeddings.x0,
+      rows: T, cols: D, cellW: dimW, cellH: rowH, colOffset: sliceOffset,
+      tensorKey: "x0", rowLabels
+    });
+
+    const embMidY = curY + embCardH / 2;
+    el("line", { x1: tokEmbX + embCardW, y1: embMidY, x2: posEmbX, y2: embMidY, stroke: "#94A3B8", "stroke-width": 1.6 }, wiresG);
+    wire(posEmbX + embCardW, embMidY, x0X, embMidY);
+    plusNode(posEmbX + embCardW + 32, embMidY, "+");
+
+    focusBoxes.embeddings = { x: tokEmbX - 15, y: curY - 12, w: (x0X + embCardW) - tokEmbX + 30, h: embCardH + 24 };
+    const x0BottomY = curY + embCardH;
+    curY += embCardH + 26;
+
+    // ============ STAGE 3: TRANSFORMER LAYER STACK (BEFORE ACTIVE) ============
+    const blocksBefore = p.layers.slice(0, state.layerIdx);
+    const blocksAfter = p.layers.slice(state.layerIdx + 1);
+
+    // Connect x0 -> Residual Rail
+    const railStartY = curY + 12;
+    el("path", {
+      d: `M ${x0X + embCardW / 2} ${x0BottomY} C ${x0X + embCardW / 2} ${x0BottomY + 16}, ${railX} ${x0BottomY + 2}, ${railX} ${railStartY}`,
+      fill: "none", stroke: "#64748B", "stroke-width": 2.2
+    }, wiresG);
+
+    function renderStackPills(list, startY) {
+      if (!list.length) return startY;
+      const g = el("g", { class: "node-card", "data-focus": "stack" }, nodesG);
+      let y = startY;
+      list.forEach((blk) => {
+        const pill = el("g", { class: "clickable-svg" }, g);
+        el("rect", {
+          x: mainX, y, width: 520, height: 28, rx: 7,
+          fill: "#F8FAFC", stroke: "#CBD5E1", "stroke-width": 1.1
+        }, pill);
+        const avgIn = (blk.layer_summary.in_norm.reduce((a, b) => a + b, 0) / T).toFixed(1);
+        const avgOut = (blk.layer_summary.out_norm.reduce((a, b) => a + b, 0) / T).toFixed(1);
+        const t = el("text", { x: mainX + 12, y: y + 18, "font-size": 11.5, "font-weight": 700, fill: "#334155" }, pill);
+        t.textContent = `Block ${blk.layer_idx}  (클릭하여 펼치기)`;
+        const t2 = el("text", { x: mainX + 506, y: y + 18, "text-anchor": "end", "font-size": 10.5, "font-family": "var(--mono)", fill: "#64748B" }, pill);
+        t2.textContent = `mean L2: ${avgIn} → ${avgOut}`;
+        pill.addEventListener("click", (e) => {
+          e.stopPropagation();
+          state.layerIdx = blk.layer_idx;
+          layerSelect.value = String(state.layerIdx);
+          state.pinnedCell = null;
+          renderAll(false);
+        });
+        y += 34;
+      });
+      return y + 6;
+    }
+
+    const beforeStackY = curY;
+    curY = renderStackPills(blocksBefore, curY);
+
+    // ============ ACTIVE TRANSFORMER BLOCK (EXPANDED) ============
+    const activeBlockStartY = curY;
+    const blockWrapW = 1040;
+    const blockHeaderG = el("g", { class: "node-card", "data-focus": "block_frame" }, nodesG);
+    const blockBgRect = el("rect", {
+      x: mainX - 16, y: curY, width: blockWrapW, height: 100, rx: 14,
+      fill: "rgba(255,255,255,0.68)", stroke: "#2563EB", "stroke-width": 1.6, "stroke-dasharray": "6 4"
+    }, blockHeaderG);
+    const blkTitle = el("text", { x: mainX, y: curY + 19, "font-size": 13, "font-weight": 800, fill: "#1E40AF" }, blockHeaderG);
+    blkTitle.textContent = `ACTIVE BLOCK ${L.layer_idx} / ${m.config.n_layers - 1} · Pre-LN + Causal Multi-Head Attention + FFN`;
+    curY += 30;
+
+    // LayerNorm 1
+    const ln1Card = renderCard(nodesG, {
+      id: "ln1Card", x: mainX, y: curY, w: embCardW + 130, h: embCardH,
+      title: "LayerNorm 1 (norm1)", subtitle: `(${T}, ${C}) · μ≈0, σ≈1`,
+      accent: "#7C3AED", focusGroup: "ln1"
+    });
+    renderHeatmap(ln1Card, {
+      x: mainX + 54, y: curY + 34, mat: L.ln1.out,
+      rows: T, cols: D, cellW: dimW, cellH: rowH, colOffset: sliceOffset,
+      tensorKey: "ln1_out", rowLabels
+    });
+    p.tokens.forEach((_, t) => {
+      const st = el("text", {
+        x: mainX + 54 + matW + 10, y: curY + 34 + t * rowH + rowH * 0.72,
+        "font-size": 9.5, "font-family": "var(--mono)", fill: "#6D28D9"
+      }, ln1Card);
+      st.textContent = `μ=${L.ln1.mean[t].toFixed(2)} σ=${L.ln1.std[t].toFixed(2)}`;
+    });
+    wire(railX, curY + embCardH / 2, mainX, curY + embCardH / 2);
+    focusBoxes.ln1 = { x: mainX - 24, y: curY - 12, w: embCardW + 160, h: embCardH + 24 };
+    const ln1BottomY = curY + embCardH;
+    curY += embCardH + 22;
+
+    // Multi-Head Strip (all H heads clickable!)
+    const stripY = curY;
+    const miniCell = Math.max(7, Math.min(11, Math.floor(66 / T)));
+    const miniSize = T * miniCell;
+    const stripItemW = Math.max(miniSize + 24, 92);
+    const stripW = H * stripItemW + 24;
+    const stripH = miniSize + 48;
+    const stripCard = renderCard(nodesG, {
+      id: "headStripCard", x: mainX, y: stripY, w: stripW, h: stripH,
+      title: `Multi-Head Attention Strip (${H} Heads · 각 Head D=${D})`,
+      subtitle: `선택: Head ${headIdx}`,
+      accent: "#2563EB", focusGroup: "qkv"
+    });
+    wire(mainX + 120, ln1BottomY, mainX + 120, stripY);
+
+    for (let h = 0; h < H; h++) {
+      const hx = mainX + 14 + h * stripItemW;
+      const hy = stripY + 30;
+      const isSel = h === headIdx;
+      const hg = el("g", { class: "clickable-svg" }, stripCard);
+      el("rect", {
+        x: hx, y: hy, width: stripItemW - 8, height: miniSize + 14, rx: 7,
+        fill: isSel ? "#EFF6FF" : "#F8FAFC",
+        stroke: isSel ? "#2563EB" : "#E2E8F0",
+        "stroke-width": isSel ? 1.8 : 1
+      }, hg);
+      const hLbl = el("text", {
+        x: hx + (stripItemW - 8) / 2, y: hy + 11, "text-anchor": "middle",
+        "font-size": 9.5, "font-weight": isSel ? 800 : 600, "font-family": "var(--mono)",
+        fill: isSel ? "#1D4ED8" : "#475569"
+      }, hg);
+      hLbl.textContent = `H${h}`;
+
+      const wMat = L.att.weights[h];
+      const ox = hx + (stripItemW - 8 - miniSize) / 2;
+      const oy = hy + 14;
+      for (let r = 0; r < T; r++) {
+        for (let c = 0; c < T; c++) {
+          el("rect", {
+            x: ox + c * miniCell, y: oy + r * miniCell, width: miniCell, height: miniCell,
+            fill: c > r ? "#E2E8F0" : colorProb(wMat[r][c]),
+            stroke: "#FFFFFF", "stroke-width": 0.3
+          }, hg);
+        }
+      }
+      hg.addEventListener("click", (e) => {
+        e.stopPropagation();
+        state.headIdx = h;
+        headSelect.value = String(h);
+        state.pinnedCell = null;
+        renderAll(false);
+      });
+    }
+    curY += stripH + 18;
+
+    // Expanded Active Head: Q_h, K_h^T -> Scores -> Softmax Weights -> x V_h -> Head Out -> out_proj
+    const attStartY = curY;
+    const qX = mainX;
+    const qW = matW + 64;
+    const qH = matH + 42;
+    const qCard = renderCard(nodesG, {
+      id: "qCard", x: qX, y: curY, w: qW, h: qH,
+      title: `Q (Head ${headIdx})`, subtitle: `(${T}, ${D})`,
+      accent: "#2563EB", focusGroup: "qkv"
+    });
+    renderHeatmap(qCard, {
+      x: qX + 52, y: curY + 32, mat: L.att.q[headIdx],
+      rows: T, cols: D, cellW: dimW, cellH: rowH,
+      tensorKey: "q", rowLabels
+    });
+
+    const kX = qX;
+    const kY = curY + qH + 14;
+    const kCard = renderCard(nodesG, {
+      id: "kCard", x: kX, y: kY, w: qW, h: qH,
+      title: `K (Head ${headIdx})`, subtitle: `(${T}, ${D})`,
+      accent: "#2563EB", focusGroup: "qkv"
+    });
+    renderHeatmap(kCard, {
+      x: kX + 52, y: kY + 32, mat: L.att.k[headIdx],
+      rows: T, cols: D, cellW: dimW, cellH: rowH,
+      tensorKey: "k", rowLabels
+    });
+
+    const vX = qX;
+    const vY = kY + qH + 14;
+    const vCard = renderCard(nodesG, {
+      id: "vCard", x: vX, y: vY, w: qW, h: qH,
+      title: `V (Head ${headIdx})`, subtitle: `(${T}, ${D})`,
+      accent: "#0D9488", focusGroup: "qkv"
+    });
+    renderHeatmap(vCard, {
+      x: vX + 52, y: vY + 32, mat: L.att.v[headIdx],
+      rows: T, cols: D, cellW: dimW, cellH: rowH,
+      tensorKey: "v", rowLabels
+    });
+
+    // Scores (T x T)
+    const scX = qX + qW + 44;
+    const scY = curY + 12;
+    const scCard = renderCard(nodesG, {
+      id: "scoresCard", x: scX, y: scY, w: scW, h: scH,
+      title: `Scores = QKᵀ/√${D}`, subtitle: `(${T}×${T})`,
+      accent: "#E85D4A", focusGroup: "scores"
+    });
+    renderHeatmap(scCard, {
+      x: scX + sqPadX, y: scY + 44, mat: L.att.scores[headIdx],
+      rows: T, cols: T, cellW: sqCell, cellH: sqCell,
+      causalMask: true, tensorKey: "scores",
+      rowLabels, colLabels: tokShortLabels
+    });
+
+    // Softmax Weights (T x T)
+    const wtX = scX + scW + 38;
+    const wtCard = renderCard(nodesG, {
+      id: "weightsCard", x: wtX, y: scY, w: scW, h: scH,
+      title: "Softmax (Causal)", subtitle: `(${T}×${T})`,
+      accent: "#2563EB", focusGroup: "weights"
+    });
+    renderHeatmap(wtCard, {
+      x: wtX + sqPadX, y: scY + 44, mat: L.att.weights[headIdx],
+      rows: T, cols: T, cellW: sqCell, cellH: sqCell,
+      causalMask: true, colorMode: "prob",
+      tensorKey: "weights", rowLabels, colLabels: tokShortLabels
+    });
+
+    // Head Out (T x D) & MHA Out (T x C slice)
+    const hoX = scX;
+    const hoY = scY + scH + 22;
+    const hoCard = renderCard(nodesG, {
+      id: "headOutCard", x: hoX, y: hoY, w: qW, h: qH,
+      title: `Head ${headIdx} Out = W·V`, subtitle: `(${T}, ${D})`,
+      accent: "#0D9488", focusGroup: "mha_out"
+    });
+    renderHeatmap(hoCard, {
+      x: hoX + 52, y: hoY + 32, mat: L.att.head_out[headIdx],
+      rows: T, cols: D, cellW: dimW, cellH: rowH,
+      tensorKey: "head_out", rowLabels
+    });
+
+    const mhaOutX = hoX + qW + 34;
+    const mhaOutCard = renderCard(nodesG, {
+      id: "mhaOutCard", x: mhaOutX, y: hoY, w: qW, h: qH,
+      title: "out_proj(Concat)", subtitle: `(${T}, ${C})`,
+      accent: "#2563EB", focusGroup: "mha_out"
+    });
+    renderHeatmap(mhaOutCard, {
+      x: mhaOutX + 52, y: hoY + 32, mat: L.att.out,
+      rows: T, cols: D, cellW: dimW, cellH: rowH, colOffset: sliceOffset,
+      tensorKey: "mha_out", rowLabels
+    });
+
+    // Wires for QKV -> Scores -> Weights -> HeadOut -> MHAOut
+    wire(mainX + 120, stripY + stripH, qX + qW / 2, curY);
+    wire(qX + qW, curY + qH / 2, scX, scY + scH * 0.35);
+    wire(kX + qW, kY + qH / 2, scX, scY + scH * 0.65);
+    wire(scX + scW, scY + scH / 2, wtX, scY + scH / 2);
+    wire(wtX + scW / 2, scY + scH, hoX + qW * 0.72, hoY);
+    wire(vX + qW, vY + qH / 2, hoX, hoY + qH / 2);
+    wire(hoX + qW, hoY + qH / 2, mhaOutX, hoY + qH / 2);
+
+    focusBoxes.qkv = { x: mainX - 20, y: stripY - 12, w: Math.max(stripW, qW + 40) + 40, h: (vY + qH) - stripY + 24 };
+    focusBoxes.scores = { x: qX - 15, y: curY - 12, w: (scX + scW) - qX + 35, h: Math.max(qH * 2 + 24, scH + 24) };
+    focusBoxes.weights = { x: scX - 15, y: scY - 12, w: (wtX + scW) - scX + 30, h: scH + 24 };
+    focusBoxes.mha_out = { x: hoX - 15, y: hoY - 12, w: (mhaOutX + qW) - hoX + 30, h: qH + 24 };
+
+    curY = Math.max(vY + qH, hoY + qH) + 24;
+
+    // Residual Add 1
+    const res1Card = renderCard(nodesG, {
+      id: "res1Card", x: mainX, y: curY, w: embCardW + 24, h: embCardH,
+      title: "Residual 1 = x_in + mha_out", subtitle: `L2=${L.res1.stats.l2}`,
+      accent: "#2563EB", focusGroup: "res1"
+    });
+    renderHeatmap(res1Card, {
+      x: mainX + 54, y: curY + 34, mat: L.res1.out,
+      rows: T, cols: D, cellW: dimW, cellH: rowH, colOffset: sliceOffset,
+      tensorKey: "res1", rowLabels
+    });
+    const r1PlusX = mainX - 24;
+    const r1MidY = curY + embCardH / 2;
+    el("line", { x1: railX, y1: r1MidY, x2: r1PlusX - 12, y2: r1MidY, stroke: "#64748B", "stroke-width": 2 }, wiresG);
+    el("line", { x1: r1PlusX + 12, y1: r1MidY, x2: mainX, y2: r1MidY, stroke: "#2563EB", "stroke-width": 1.8, "marker-end": "url(#arrowHead)" }, wiresG);
+    wire(mhaOutX + qW / 2, hoY + qH, r1PlusX, r1MidY - 12);
+    plusNode(r1PlusX, r1MidY, "+");
+    focusBoxes.res1 = { x: railX - 20, y: curY - 18, w: embCardW + 90, h: embCardH + 34 };
+    const res1BottomY = curY + embCardH;
+    curY += embCardH + 24;
+
+    // LayerNorm 2 + FFN (Linear 1 -> GELU -> Linear 2)
+    const ffnStartY = curY;
+    const ln2Card = renderCard(nodesG, {
+      id: "ln2Card", x: mainX, y: curY, w: embCardW + 24, h: embCardH,
+      title: "LayerNorm 2 (norm2)", subtitle: `(${T}, ${C})`,
+      accent: "#7C3AED", focusGroup: "ffn"
+    });
+    renderHeatmap(ln2Card, {
+      x: mainX + 54, y: curY + 34, mat: L.ln2.out,
+      rows: T, cols: D, cellW: dimW, cellH: rowH, colOffset: sliceOffset,
+      tensorKey: "ln2_out", rowLabels
+    });
+    wire(mainX + (embCardW + 24) / 2, res1BottomY, mainX + (embCardW + 24) / 2, curY);
+
+    const ffDim = 48; // show 48 of 64 stored channels cleanly
+    const ffCellW = 5.4;
+    const ffCardW = ffDim * ffCellW + 64;
+    const fc1X = mainX + embCardW + 52;
+    const fc1Card = renderCard(nodesG, {
+      id: "fc1Card", x: fc1X, y: curY, w: ffCardW, h: embCardH,
+      title: "FFN Linear 1 (4×)", subtitle: `(${T}, ${L.ff.fc1_full_dim}) · ch 0..47`,
+      accent: "#D97706", focusGroup: "ffn"
+    });
+    renderHeatmap(fc1Card, {
+      x: fc1X + 52, y: curY + 34, mat: L.ff.fc1_slice,
+      rows: T, cols: ffDim, cellW: ffCellW, cellH: rowH,
+      tensorKey: "ff_fc1", rowLabels
+    });
+
+    const geluX = fc1X + ffCardW + 28;
+    const geluCard = renderCard(nodesG, {
+      id: "geluCard", x: geluX, y: curY, w: ffCardW, h: embCardH,
+      title: "GELU(z)", subtitle: `active>0: ${(L.ff.fc1_stats.active_gt0_ratio * 100).toFixed(1)}%`,
+      accent: "#D97706", focusGroup: "ffn"
+    });
+    renderHeatmap(geluCard, {
+      x: geluX + 52, y: curY + 34, mat: L.ff.fc1_slice,
+      rows: T, cols: ffDim, cellW: ffCellW, cellH: rowH,
+      tensorKey: "ff_gelu", rowLabels,
+      extraTransform: (v) => gelu(v)
+    });
+
+    const ffOutX = mainX;
+    const ffOutY = curY + embCardH + 20;
+    const ffOutCard = renderCard(nodesG, {
+      id: "ffOutCard", x: ffOutX, y: ffOutY, w: embCardW + 24, h: embCardH,
+      title: "FFN Linear 2 (out)", subtitle: `(${T}, ${C}) · L2=${L.ff.out_stats.l2}`,
+      accent: "#D97706", focusGroup: "ffn"
+    });
+    renderHeatmap(ffOutCard, {
+      x: ffOutX + 54, y: ffOutY + 34, mat: L.ff.out,
+      rows: T, cols: D, cellW: dimW, cellH: rowH, colOffset: sliceOffset,
+      tensorKey: "ff_out", rowLabels
+    });
+
+    wire(mainX + embCardW + 24, curY + embCardH / 2, fc1X, curY + embCardH / 2);
+    wire(fc1X + ffCardW, curY + embCardH / 2, geluX, curY + embCardH / 2);
+    wire(geluX + ffCardW / 2, curY + embCardH, ffOutX + embCardW + 24, ffOutY + embCardH / 2);
+
+    focusBoxes.ffn = { x: mainX - 18, y: ffnStartY - 12, w: (geluX + ffCardW) - mainX + 36, h: (ffOutY + embCardH) - ffnStartY + 24 };
+    curY = ffOutY + embCardH + 22;
+
+    // Residual Add 2
+    const res2Card = renderCard(nodesG, {
+      id: "res2Card", x: mainX, y: curY, w: embCardW + 24, h: embCardH,
+      title: `Residual 2 (Block ${L.layer_idx} Out)`, subtitle: `L2=${L.res2.stats.l2}`,
+      accent: "#2563EB", focusGroup: "res2"
+    });
+    renderHeatmap(res2Card, {
+      x: mainX + 54, y: curY + 34, mat: L.res2.out,
+      rows: T, cols: D, cellW: dimW, cellH: rowH, colOffset: sliceOffset,
+      tensorKey: "res2", rowLabels
+    });
+    const r2PlusX = mainX - 24;
+    const r2MidY = curY + embCardH / 2;
+    el("line", { x1: railX, y1: r2MidY, x2: r2PlusX - 12, y2: r2MidY, stroke: "#64748B", "stroke-width": 2 }, wiresG);
+    el("line", { x1: r2PlusX + 12, y1: r2MidY, x2: mainX, y2: r2MidY, stroke: "#2563EB", "stroke-width": 1.8, "marker-end": "url(#arrowHead)" }, wiresG);
+    wire(ffOutX + (embCardW + 24) / 2, ffOutY + embCardH, r2PlusX, r2MidY - 12);
+    plusNode(r2PlusX, r2MidY, "+");
+
+    // Residual Stream vertical rail from railStartY down to r2MidY
+    el("line", { x1: railX, y1: railStartY, x2: railX, y2: r2MidY, stroke: "#64748B", "stroke-width": 2.4 }, wiresG);
+    // Tap from res1 into rail for second half
+    el("path", {
+      d: `M ${mainX + (embCardW + 24) / 2} ${res1BottomY} L ${railX} ${res1BottomY}`,
+      stroke: "#94A3B8", "stroke-width": 1.5, "stroke-dasharray": "3 3"
+    }, wiresG);
+
+    focusBoxes.res2 = { x: railX - 20, y: curY - 18, w: embCardW + 90, h: embCardH + 34 };
+    const blockEndY = curY + embCardH + 14;
+    const dynBlockW = Math.max(1060, (geluX + ffCardW) - mainX + 36, (mhaOutX + qW) - mainX + 36, (wtX + scW) - mainX + 36);
+    blockBgRect.setAttribute("width", String(dynBlockW));
+    blockBgRect.setAttribute("height", String(blockEndY - activeBlockStartY));
+    curY = blockEndY + 20;
+
+    // ============ STACK AFTER ACTIVE ============
+    const afterStartY = curY;
+    curY = renderStackPills(blocksAfter, curY);
+    focusBoxes.stack = {
+      x: mainX - 20,
+      y: Math.min(beforeStackY, afterStartY) - 10,
+      w: 580,
+      h: Math.max(180, curY - beforeStackY + 20)
+    };
+    curY += 12;
+
+    // ============ STAGE 4: FINAL NORM & LM HEAD ============
+    const outStartY = curY;
+    const fnCard = renderCard(nodesG, {
+      id: "finalNormCard", x: mainX, y: curY, w: embCardW + 24, h: embCardH,
+      title: "Final LayerNorm (final_norm)", subtitle: `(${T}, ${C})`,
+      accent: "#7C3AED", focusGroup: "output"
+    });
+    renderHeatmap(fnCard, {
+      x: mainX + 54, y: curY + 34, mat: p.final_norm.out,
+      rows: T, cols: D, cellW: dimW, cellH: rowH, colOffset: sliceOffset,
+      tensorKey: "final_norm", rowLabels
+    });
+    wire(mainX + (embCardW + 24) / 2, blockEndY, mainX + (embCardW + 24) / 2, curY);
+
+    const lmX = mainX + embCardW + 64;
+    const lmW = 460;
+    const lmH = Math.max(embCardH, 178);
+    const posPred = p.output.positions[state.outPosIdx];
+    const lmCard = renderCard(nodesG, {
+      id: "lmHeadCard", x: lmX, y: curY, w: lmW, h: lmH,
+      title: `LM Head (out_head → Softmax) · pos ${posPred.pos}`,
+      subtitle: `V = ${m.config.vocab_size} · H = ${posPred.entropy.toFixed(2)}`,
+      accent: "#059669", focusGroup: "output"
+    });
+    wire(mainX + embCardW + 24, curY + embCardH / 2, lmX, curY + lmH / 2);
+
+    const cands = computeTempCandidates(posPred.top, state.temp);
+    cands.slice(0, 6).forEach((c, idx) => {
+      const cy = curY + 36 + idx * 22;
+      const isTop = idx === 0;
+      const lbl = el("text", {
+        x: lmX + 14, y: cy + 11, "font-size": 11, "font-weight": isTop ? 800 : 600,
+        "font-family": "var(--mono)", fill: isTop ? "#047857" : "#334155"
+      }, lmCard);
+      lbl.textContent = `${c.label.slice(0, 9)}`;
+      el("rect", { x: lmX + 106, y: cy + 2, width: 250, height: 10, rx: 4, fill: "#EAE5DC" }, lmCard);
+      el("rect", {
+        x: lmX + 106, y: cy + 2, width: Math.max(2, 250 * c.dispProb), height: 10, rx: 4,
+        fill: isTop ? "#059669" : "#2563EB"
+      }, lmCard);
+      const pTxt = el("text", {
+        x: lmX + lmW - 14, y: cy + 11, "text-anchor": "end",
+        "font-size": 10.5, "font-family": "var(--mono)", fill: "#52525B"
+      }, lmCard);
+      pTxt.textContent = `${(c.dispProb * 100).toFixed(1)}% (${c.logit.toFixed(2)})`;
+    });
+
+    focusBoxes.output = { x: mainX - 20, y: outStartY - 12, w: (lmX + lmW) - mainX + 40, h: lmH + 24 };
+
+    const totalH = curY + lmH + 76;
+    focusBoxes.overview = { x: 20, y: 10, w: 1150, h: totalH };
+
+    applyStepHighlight();
+    applyTransform();
+    if (state.pinnedCell) {
+      const fresh = cellMap.get(`${state.pinnedCell.tensorKey}:${state.pinnedCell.row}:${state.pinnedCell.col}`);
+      if (fresh) {
+        state.pinnedCell = fresh;
+        fresh.rectEl.classList.add("pinned");
+        drawDependencies(fresh);
+        updateInspector(fresh, true);
+      } else {
+        state.pinnedCell = null;
+      }
+    }
+  }
+
+  function computeTempCandidates(topList, temp) {
+    if (Math.abs(temp - 1.0) < 1e-6) {
+      return topList.map(c => ({ ...c, dispProb: c.prob }));
+    }
+    const maxL = Math.max(...topList.map(c => c.logit));
+    const exps = topList.map(c => Math.exp((c.logit - maxL) / temp));
+    const sum = exps.reduce((a, b) => a + b, 0) || 1;
+    return topList.map((c, i) => ({ ...c, dispProb: exps[i] / sum }));
+  }
+
+  function applyStepHighlight() {
+    const step = STEPS[state.stepIdx];
+    const cards = svg.querySelectorAll(".node-card");
+    cards.forEach(c => {
+      c.classList.remove("dimmed", "focused");
+      if (step.focus === "overview") return;
+      const g = c.getAttribute("data-focus");
+      if (g === step.focus) {
+        c.classList.add("focused");
+      } else if (g !== "block_frame") {
+        c.classList.add("dimmed");
+      }
+    });
+  }
+
+  function clearDependencies() {
+    if (overlayLayer) overlayLayer.innerHTML = "";
+    svg.querySelectorAll(".hm-cell.dep-src").forEach(n => n.classList.remove("dep-src"));
+  }
+
+  function drawDepCurve(srcInfo, dstInfo, color = "#2563EB") {
+    if (!srcInfo || !dstInfo || !overlayLayer) return;
+    srcInfo.rectEl.classList.add("dep-src");
+    const sx = srcInfo.x + srcInfo.w / 2;
+    const sy = srcInfo.y + srcInfo.h / 2;
+    const dx = dstInfo.x + dstInfo.w / 2;
+    const dy = dstInfo.y + dstInfo.h / 2;
+    const cx = (sx + dx) / 2;
+    const cy = Math.min(sy, dy) - 24;
+    el("path", {
+      d: `M ${sx} ${sy} Q ${cx} ${cy}, ${dx} ${dy}`,
+      class: "dep-arrow",
+      stroke: color,
+      "marker-end": "url(#arrowBlue)"
+    }, overlayLayer);
+  }
+
+  function drawDependencies(info) {
+    clearDependencies();
+    const { tensorKey, row, col, masked } = info;
+    if (masked) return;
+
+    const T = getPrompt().seq_len;
+    if (tensorKey === "x0") {
+      drawDepCurve(cellMap.get(`tok_emb:${row}:${col}`), info, "#0D9488");
+      drawDepCurve(cellMap.get(`pos_emb:${row}:${col}`), info, "#0D9488");
+    } else if (tensorKey === "scores") {
+      for (let d = 0; d < 32; d += 4) {
+        drawDepCurve(cellMap.get(`q:${row}:${d}`), info, "#2563EB");
+        drawDepCurve(cellMap.get(`k:${col}:${d}`), info, "#E85D4A");
+      }
+    } else if (tensorKey === "weights") {
+      for (let k = 0; k <= row; k++) {
+        drawDepCurve(cellMap.get(`scores:${row}:${k}`), info, "#2563EB");
+      }
+    } else if (tensorKey === "head_out") {
+      for (let k = 0; k <= row; k++) {
+        drawDepCurve(cellMap.get(`weights:${row}:${k}`), info, "#2563EB");
+        drawDepCurve(cellMap.get(`v:${k}:${col}`), info, "#0D9488");
+      }
+    } else if (tensorKey === "res1") {
+      drawDepCurve(cellMap.get(`mha_out:${row}:${col}`), info, "#2563EB");
+      const prevKey = state.layerIdx === 0 ? "x0" : "res2";
+      drawDepCurve(cellMap.get(`${prevKey}:${row}:${col}`), info, "#64748B");
+    } else if (tensorKey === "ff_gelu") {
+      drawDepCurve(cellMap.get(`ff_fc1:${row}:${col}`), info, "#D97706");
+    } else if (tensorKey === "res2") {
+      drawDepCurve(cellMap.get(`res1:${row}:${col}`), info, "#64748B");
+      drawDepCurve(cellMap.get(`ff_out:${row}:${col}`), info, "#D97706");
+    } else if (tensorKey === "ln1_out") {
+      const prevKey = state.layerIdx === 0 ? "x0" : "res2";
+      for (let c = 0; c < T; c++) {
+        const sc = cellMap.get(`${prevKey}:${row}:${col}`);
+        if (sc) drawDepCurve(sc, info, "#7C3AED");
+        break;
+      }
+    }
+  }
+
+  function formatCellMath(info) {
+    const p = getPrompt();
+    const L = getLayer();
+    const H = state.headIdx;
+    const { tensorKey, row, col, val, masked } = info;
+    const tokLbl = p.tokens[row] ? p.tokens[row].label : `#${row}`;
+    if (masked) {
+      return `${tensorKey}[q=${row} (${tokLbl}), k=${col} (${p.tokens[col]?.label})]\n= -∞ (Causal Mask: 미래 위치 k > q 가림)\n→ Softmax 후 가중치 0.0000`;
+    }
+    if (tensorKey === "x0") {
+      const te = p.embeddings.tok_emb[row][col];
+      const pe = p.embeddings.pos_emb[row][col];
+      return `x₀[pos=${row} "${tokLbl}", dim=${col}] = ${val.toFixed(4)}\n= tok_emb(${te.toFixed(4)}) + pos_emb(${pe.toFixed(4)})\n= ${(te + pe).toFixed(4)}`;
+    }
+    if (tensorKey === "ln1_out") {
+      const mu = L.ln1.mean[row];
+      const sd = L.ln1.std[row];
+      return `norm1[pos=${row} "${tokLbl}", dim=${col}] = ${val.toFixed(4)}\n토큰 벡터 통계: mean=${mu.toFixed(4)}, std=${sd.toFixed(4)}\nout = scale * (x - μ)/σ + shift`;
+    }
+    if (tensorKey === "scores") {
+      const qv = L.att.q[H][row];
+      const kv = L.att.k[H][col];
+      let dot = 0;
+      for (let d = 0; d < qv.length; d++) dot += qv[d] * kv[d];
+      const scaled = dot / Math.sqrt(qv.length);
+      return `scores[H${H}, q=${row} "${tokLbl}", k=${col} "${p.tokens[col]?.label}"]\n= (Q[q] · K[k]) / √${qv.length}\n= ${dot.toFixed(4)} / ${Math.sqrt(qv.length).toFixed(4)} = ${scaled.toFixed(4)} (저장값 ${val.toFixed(4)})`;
+    }
+    if (tensorKey === "weights") {
+      const sVal = L.att.scores[H][row][col];
+      return `attn_weights[H${H}, q=${row} "${tokLbl}", k=${col} "${p.tokens[col]?.label}"]\n= softmax(scores[q, 0..${row}]) = ${(val * 100).toFixed(2)}%\n(대응 score = ${sVal.toFixed(4)})`;
+    }
+    if (tensorKey === "head_out") {
+      const wRow = L.att.weights[H][row];
+      const vMat = L.att.v[H];
+      let acc = 0;
+      const terms = [];
+      for (let k = 0; k <= row; k++) {
+        acc += wRow[k] * vMat[k][col];
+        if (k < 3) terms.push(`${wRow[k].toFixed(2)}×${vMat[k][col].toFixed(2)}`);
+      }
+      const suffix = row >= 3 ? " + …" : "";
+      return `head_out[H${H}, pos=${row} "${tokLbl}", d=${col}]\n= Σ_{k≤${row}} W[q,k]·V[k,d]\n= ${terms.join(" + ")}${suffix} = ${acc.toFixed(4)}`;
+    }
+    if (tensorKey === "res1") {
+      const xin = state.layerIdx === 0 ? p.embeddings.x0[row][col] : p.layers[state.layerIdx - 1].res2.out[row][col];
+      const mo = L.att.out[row][col];
+      return `res1[pos=${row} "${tokLbl}", dim=${col}] = ${val.toFixed(4)}\n= x_in(${xin.toFixed(4)}) + mha_out(${mo.toFixed(4)}) = ${(xin + mo).toFixed(4)}`;
+    }
+    if (tensorKey === "ff_gelu") {
+      const z = L.ff.fc1_slice[row][col];
+      return `GELU[pos=${row} "${tokLbl}", ch=${col}]\nz = fc1 = ${z.toFixed(4)}\nGELU(z) = 0.5·z·(1 + tanh(√(2/π)·(z + 0.044715z³))) = ${val.toFixed(4)}`;
+    }
+    if (tensorKey === "res2") {
+      const r1 = L.res1.out[row][col];
+      const fo = L.ff.out[row][col];
+      return `res2[pos=${row} "${tokLbl}", dim=${col}] = ${val.toFixed(4)}\n= res1(${r1.toFixed(4)}) + ff_out(${fo.toFixed(4)}) = ${(r1 + fo).toFixed(4)}`;
+    }
+    return `${tensorKey}[pos=${row} "${tokLbl}", col=${col}] = ${val.toFixed(4)}`;
+  }
+
+  function updateInspector(info, isPinned) {
+    document.getElementById("inspectorMath").textContent = formatCellMath(info);
+    document.getElementById("clearPinBtn").style.display = isPinned ? "inline-block" : "none";
+  }
+
+  function onCellEnter(info, ev) {
+    state.hoverCell = info;
+    const p = getPrompt();
+    const tokLbl = p.tokens[info.row]?.label || info.row;
+    document.getElementById("ttTitle").textContent = `${info.tensorKey}[${info.row}:${tokLbl}, ${info.col}]`;
+    document.getElementById("ttVal").textContent = info.masked ? "-∞ (Masked)" : info.val.toFixed(4);
+    document.getElementById("ttSub").textContent = "클릭하여 이 셀 고정 · 의존 화살표 유지";
+    cellTooltip.style.display = "block";
+    moveTooltip(ev);
+    if (!state.pinnedCell) {
+      drawDependencies(info);
+      updateInspector(info, false);
+    }
+  }
+
+  function moveTooltip(ev) {
+    const rect = canvasWrap.getBoundingClientRect();
+    const x = Math.min(rect.width - 280, ev.clientX - rect.left + 14);
+    const y = Math.min(rect.height - 80, ev.clientY - rect.top + 14);
+    cellTooltip.style.left = `${Math.max(8, x)}px`;
+    cellTooltip.style.top = `${Math.max(8, y)}px`;
+  }
+
+  function onCellLeave() {
+    state.hoverCell = null;
+    cellTooltip.style.display = "none";
+    if (!state.pinnedCell) {
+      clearDependencies();
+    }
+  }
+
+  function onCellClick(info) {
+    svg.querySelectorAll(".hm-cell.pinned").forEach(n => n.classList.remove("pinned"));
+    state.pinnedCell = info;
+    info.rectEl.classList.add("pinned");
+    drawDependencies(info);
+    updateInspector(info, true);
+  }
+
+  function renderSidebar() {
+    const m = getModel();
+    const p = getPrompt();
+    const s = STEPS[state.stepIdx];
+
+    document.getElementById("stepNumPill").textContent = `STEP ${state.stepIdx + 1} / ${STEPS.length}`;
+    document.getElementById("stepSrcPill").textContent = s.src;
+    document.getElementById("stepTitle").textContent = s.title;
+    document.getElementById("stepDesc").textContent = s.desc;
+    document.getElementById("progressFill").style.width = `${((state.stepIdx + 1) / STEPS.length) * 100}%`;
+    document.getElementById("stepShapes").innerHTML = s.shapes(m, p)
+      .map(txt => `<span class="shape-badge">${txt}</span>`).join("");
+
+    // Output panel
+    const posPred = p.output.positions[state.outPosIdx];
+    const cands = computeTempCandidates(posPred.top, state.temp);
+    document.getElementById("tempVal").textContent = state.temp.toFixed(1);
+    document.getElementById("entropyVal").textContent = `H=${posPred.entropy.toFixed(2)}`;
+    document.getElementById("candList").innerHTML = cands.slice(0, 8).map((c, idx) => `
+      <div class="cand-row ${idx === 0 ? "top1" : ""}">
+        <span class="cand-tok" title="id=${c.id}">${c.label}</span>
+        <div class="cand-track"><div class="cand-fill" style="width:${(c.dispProb * 100).toFixed(1)}%"></div></div>
+        <span class="cand-pct">${(c.dispProb * 100).toFixed(1)}%</span>
+      </div>
+    `).join("");
+    document.getElementById("greedyText").textContent = p.output.greedy_text;
+
+    // Checkpoint & Param breakdown
+    document.getElementById("totalParamsLbl").textContent = `${m.params.total.toLocaleString()} params`;
+    document.getElementById("ckptMetaGrid").innerHTML = `
+      <div class="kv-item"><div class="k">Epochs / Best Val</div><div class="v">${m.completed_epochs ?? "-"} ep · ${m.best_val_loss ?? "-"}</div></div>
+      <div class="kv-item"><div class="k">Perplexity / Err</div><div class="v">${m.best_perplexity ?? "-"} · ${p.max_abs_err.toExponential(1)}</div></div>
+    `;
+    const parts = [
+      ["tok_emb", m.params.tok_emb, "#0D9488"],
+      ["pos_emb", m.params.pos_emb, "#14B8A6"],
+      ["att Q/K/V", m.params.att_qkv, "#2563EB"],
+      ["att out_proj", m.params.att_out_proj, "#60A5FA"],
+      ["FFN (MLP)", m.params.ffn, "#D97706"],
+      ["LayerNorms", m.params.layernorms, "#7C3AED"],
+      ["out_head", m.params.out_head, "#059669"]
+    ];
+    document.getElementById("paramBreakdown").innerHTML = parts.map(([lbl, cnt, col]) => {
+      const pct = (cnt / m.params.total) * 100;
+      return `
+        <div class="param-row">
+          <span>${lbl}</span>
+          <div class="p-track"><div class="p-fill" style="width:${pct.toFixed(1)}%;background:${col}"></div></div>
+          <span class="p-num">${pct.toFixed(1)}%</span>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function renderAll(shouldFocus = true) {
+    populateDropdowns();
+    renderBlueprint();
+    renderSidebar();
+    if (shouldFocus && state.autoFocus) {
+      const f = STEPS[state.stepIdx].focus;
+      animateToBox(focusBoxes[f] || focusBoxes.overview, f === "overview" ? 26 : 45);
+    }
+  }
+
+  function goToStep(idx) {
+    state.stepIdx = (idx + STEPS.length) % STEPS.length;
+    stepSelect.value = String(state.stepIdx);
+    applyStepHighlight();
+    renderSidebar();
+    if (state.autoFocus) {
+      const f = STEPS[state.stepIdx].focus;
+      animateToBox(focusBoxes[f] || focusBoxes.overview, f === "overview" ? 26 : 45);
+    }
+  }
+
+  function togglePlay() {
+    state.playing = !state.playing;
+    const btn = document.getElementById("playBtn");
+    if (state.playing) {
+      btn.textContent = "⏸";
+      btn.classList.add("active-toggle");
+      state.playTimer = setInterval(() => goToStep(state.stepIdx + 1), 2400);
+    } else {
+      btn.textContent = "▶";
+      btn.classList.remove("active-toggle");
+      clearInterval(state.playTimer);
+    }
+  }
+
+  // Event bindings
+  modelSelect.addEventListener("change", () => {
+    state.modelIdx = Number(modelSelect.value);
+    state.layerIdx = 0; state.headIdx = 0; state.sliceIdx = 0;
+    state.outPosIdx = null; state.pinnedCell = null;
+    renderAll(true);
+  });
+  promptSelect.addEventListener("change", () => {
+    state.promptIdx = Number(promptSelect.value);
+    state.outPosIdx = null; state.pinnedCell = null;
+    renderAll(true);
+  });
+  layerSelect.addEventListener("change", () => {
+    state.layerIdx = Number(layerSelect.value);
+    state.pinnedCell = null;
+    renderAll(false);
+  });
+  headSelect.addEventListener("change", () => {
+    state.headIdx = Number(headSelect.value);
+    state.pinnedCell = null;
+    renderAll(false);
+  });
+  sliceSelect.addEventListener("change", () => {
+    state.sliceIdx = Number(sliceSelect.value);
+    state.pinnedCell = null;
+    renderAll(false);
+  });
+  stepSelect.addEventListener("change", () => goToStep(Number(stepSelect.value)));
+  outPosSelect.addEventListener("change", () => {
+    state.outPosIdx = Number(outPosSelect.value);
+    renderAll(false);
+  });
+
+  document.getElementById("tempSlider").addEventListener("input", (e) => {
+    state.temp = Number(e.target.value);
+    renderAll(false);
+  });
+  document.getElementById("prevStepBtn").addEventListener("click", () => goToStep(state.stepIdx - 1));
+  document.getElementById("nextStepBtn").addEventListener("click", () => goToStep(state.stepIdx + 1));
+  document.getElementById("playBtn").addEventListener("click", togglePlay);
+  document.getElementById("clearPinBtn").addEventListener("click", () => {
+    state.pinnedCell = null;
+    svg.querySelectorAll(".hm-cell.pinned").forEach(n => n.classList.remove("pinned"));
+    clearDependencies();
+    document.getElementById("clearPinBtn").style.display = "none";
+    document.getElementById("inspectorMath").textContent =
+      "캔버스의 히트맵 셀에 마우스를 올리거나 클릭하면 정확한 수치·의존 셀·수식을 보여줍니다.";
+  });
+
+  document.getElementById("zoomInBtn").addEventListener("click", () => {
+    state.pan.scale = Math.min(2.6, state.pan.scale * 1.18);
+    applyTransform();
+  });
+  document.getElementById("zoomOutBtn").addEventListener("click", () => {
+    state.pan.scale = Math.max(0.32, state.pan.scale / 1.18);
+    applyTransform();
+  });
+  document.getElementById("zoomResetBtn").addEventListener("click", () => {
+    state.pan.scale = 1.0; state.pan.x = 30; state.pan.y = 20;
+    applyTransform();
+  });
+  document.getElementById("fitBtn").addEventListener("click", fitCanvas);
+  document.getElementById("autoFocusBtn").addEventListener("click", (e) => {
+    state.autoFocus = !state.autoFocus;
+    e.target.classList.toggle("active-toggle", state.autoFocus);
+  });
+
+  // Pan & Wheel Zoom
+  let dragging = false, dragStart = { x: 0, y: 0 }, panStart = { x: 0, y: 0 };
+  canvasWrap.addEventListener("mousedown", (e) => {
+    if (e.button !== 0) return;
+    dragging = true;
+    canvasWrap.classList.add("dragging");
+    dragStart = { x: e.clientX, y: e.clientY };
+    panStart = { x: state.pan.x, y: state.pan.y };
+  });
+  window.addEventListener("mousemove", (e) => {
+    if (!dragging) return;
+    state.pan.x = panStart.x + (e.clientX - dragStart.x);
+    state.pan.y = panStart.y + (e.clientY - dragStart.y);
+    applyTransform();
+  });
+  window.addEventListener("mouseup", () => {
+    dragging = false;
+    canvasWrap.classList.remove("dragging");
+  });
+  canvasWrap.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const rect = canvasWrap.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    const factor = e.deltaY < 0 ? 1.1 : 0.91;
+    const nextScale = Math.max(0.32, Math.min(2.8, state.pan.scale * factor));
+    const ratio = nextScale / state.pan.scale;
+    state.pan.x = mx - (mx - state.pan.x) * ratio;
+    state.pan.y = my - (my - state.pan.y) * ratio;
+    state.pan.scale = nextScale;
+    applyTransform();
+  }, { passive: false });
+
+  // Keyboard shortcuts
+  window.addEventListener("keydown", (e) => {
+    if (e.target.tagName === "SELECT" || e.target.tagName === "INPUT") return;
+    if (e.key === "ArrowRight") goToStep(state.stepIdx + 1);
+    else if (e.key === "ArrowLeft") goToStep(state.stepIdx - 1);
+    else if (e.key === " ") { e.preventDefault(); togglePlay(); }
+    else if (e.key === "f" || e.key === "F") fitCanvas();
+  });
+
+  // Initial render
+  renderAll(true);
+})();
+</script>
+</body>
+</html>

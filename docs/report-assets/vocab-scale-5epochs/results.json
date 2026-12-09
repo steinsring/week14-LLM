@@ -1,0 +1,770 @@
+{
+  "meta": {
+    "gpu": "NVIDIA GeForce RTX 5070",
+    "torch_version": "2.11.0+cu128",
+    "epochs": 5,
+    "seed": 42,
+    "context_length": 128,
+    "batch_size": 16,
+    "learning_rate": 0.0003,
+    "weight_decay": 0.1,
+    "grad_clip": 1.0,
+    "precision": "FP32, TF32 disabled",
+    "backend": "Original project eager Attention, LayerNorm and GELU; no AMP/SDPA substitutions",
+    "training": "fresh random initialization; AdamW; shuffled nonoverlapping 128-token windows; drop_last=True",
+    "evaluation": "epoch-end, eval mode; train first 160 windows; validation same raw-byte suffix, all tokens incl. final partial window; 128-token windows with one preceding token",
+    "common_validation_start_byte": 130,
+    "scored_validation_bytes": 293749,
+    "raw_sha256": {
+      "train": "f3b362743b446959490ad267d1fdcb9cabd98e585a89a4513751e81c20c1e49a",
+      "val": "fb84ee6d10d79517e37b4b6dbff60906fb3710ab56e43822b9d5b0569d8f4099"
+    },
+    "tokenizer": "10k extends original 3k deterministic byte BPE using training text only",
+    "caveat": "Equal epochs do not mean equal updates/FLOPs or equal byte context. To match parameter budgets, width/depth also differ. Token loss/perplexity across vocabularies are not directly comparable; use bits/byte.",
+    "prompts": [
+      "이 영화는 정말",
+      "기대하고 봤다가",
+      "너무 지루하고"
+    ]
+  },
+  "runs": [
+    {
+      "key": "v3000_p3m",
+      "config": {
+        "vocab_size": 3000,
+        "context_length": 128,
+        "emb_dim": 192,
+        "n_heads": 6,
+        "n_layers": 4,
+        "drop_rate": 0.1,
+        "qkv_bias": false
+      },
+      "parameters": 2954112,
+      "train_tokens": 804021,
+      "train_windows": 6281,
+      "steps_per_epoch": 392,
+      "history": [
+        {
+          "epoch": 0,
+          "optimizer_steps": 0,
+          "train_loss": 8.178363704681397,
+          "val_loss": 8.172350242022306,
+          "bits_per_byte": 2.8624919143271117,
+          "perplexity": 3541.657943190445,
+          "scored_tokens": 71318,
+          "scored_bytes": 293749,
+          "elapsed_seconds": 15.579742499998247,
+          "samples": [
+            {
+              "prompt": "이 영화는 정말",
+              "generated": "이 영화는 정말�하니ㅋ\n 대단객누감낌 끝까지하고 싶�해도 않란딸�테한다��고�� 불편따�� �니� 직 그러그ㄷㄷ 캐)\n 엄청ㄱ삼으면하1 범문\u001a"
+            },
+            {
+              "prompt": "기대하고 봤다가",
+              "generated": "기대하고 봤다가 최악맛��엔 � 9달 오글0년대했지만 � 짜증 잘못�무점��약하지 않제가\n정말 우리 감� 넹틀 그러�증�� �\u0013 사람이 방�하 필요 � 몇 �씨"
+            },
+            {
+              "prompt": "너무 지루하고",
+              "generated": "너무 지루하고한다.\n그냥전에않드라마!!\n� 전부 �적 맞는데,�지말으면닝�로근한다��고���빈�� �니� 직 그러그ㄷㄷ 캐)\n\n그쓸의 영화�짐 초 하는다는게"
+            }
+          ]
+        },
+        {
+          "epoch": 1,
+          "optimizer_steps": 392,
+          "train_loss": 7.225993871688843,
+          "val_loss": 7.234287144181077,
+          "bits_per_byte": 2.533920823615428,
+          "perplexity": 1386.152419081868,
+          "scored_tokens": 71318,
+          "scored_bytes": 293749,
+          "elapsed_seconds": 20.042437600000994,
+          "samples": [
+            {
+              "prompt": "이 영화는 정말",
+              "generated": "이 영화는 정말가 이 이 고이나이 고가고이해가 이 이 가  이해\n이  이나이  이나이 "
+            },
+            {
+              "prompt": "기대하고 봤다가",
+              "generated": "기대하고 봤다가가 이해이고이나이 고이고이고 이 이 이 이 이해\n이고 이고이 가고 이 가"
+            },
+            {
+              "prompt": "너무 지루하고",
+              "generated": "너무 지루하고이 이가 이해이고이나이 고이고이고 이 이 이 이 이해\n이  이나이 가고 이"
+            }
+          ],
+          "train_seconds": 4.047912299996824,
+          "tokens_per_second": 198328.40746095954,
+          "peak_allocated_mib": 392.5576171875
+        },
+        {
+          "epoch": 2,
+          "optimizer_steps": 784,
+          "train_loss": 6.289139461517334,
+          "val_loss": 6.370994893937368,
+          "bits_per_byte": 2.231539377294502,
+          "perplexity": 584.6391936345068,
+          "scored_tokens": 71318,
+          "scored_bytes": 293749,
+          "elapsed_seconds": 24.9305749999985,
+          "samples": [
+            {
+              "prompt": "이 영화는 정말",
+              "generated": "이 영화는 정말 잘하는거라.ㅡ\n내가 영화..정말 잘 보고 그려운건이 아닌데.. g g\n내가 영화.. anananten"
+            },
+            {
+              "prompt": "기대하고 봤다가",
+              "generated": "기대하고 봤다가 그리게 한지못한 것을 이러가 이리게 한다는 것도 잘하는거라. 이기서 이리게 한다~ ^^\n진짜 an "
+            },
+            {
+              "prompt": "너무 지루하고",
+              "generated": "너무 지루하고가 다가 다가 다만이면, 이기서가 이리아가 다만이면, 영화...\n정말 이기서 이리게 한다~ ^^\n진짜 a"
+            }
+          ],
+          "train_seconds": 4.415182900003856,
+          "tokens_per_second": 181830.74590167007,
+          "peak_allocated_mib": 392.5576171875
+        },
+        {
+          "epoch": 3,
+          "optimizer_steps": 1176,
+          "train_loss": 5.782516002655029,
+          "val_loss": 5.924124565457211,
+          "bits_per_byte": 2.075016141732511,
+          "perplexity": 373.95092246830256,
+          "scored_tokens": 71318,
+          "scored_bytes": 293749,
+          "elapsed_seconds": 29.252301499996975,
+          "samples": [
+            {
+              "prompt": "이 영화는 정말",
+              "generated": "이 영화는 정말 잘하는게 만드는영화.. 영화 중에 가는 드라마.5년에 가는 드라마.ㅡ.ㅡ.ㅡ.5년에 가볍��시는 드라마.ㅡ."
+            },
+            {
+              "prompt": "기대하고 봤다가",
+              "generated": "기대하고 봤다가 그리게 만드는게 하면도 잘만들었다는 것도 잘만들었다는 것만하면 영화 중 하나하나...정말 잘만들어라..정말 잘한건 다만으로도 더"
+            },
+            {
+              "prompt": "너무 지루하고",
+              "generated": "너무 지루하고 잘한건 다 잘만들었다는 것도 잘만들었다는 것도 잘만들었다는 것만하면 영화임.ㅡ\n역시 보시길\n개도 잘만들었다는 것도"
+            }
+          ],
+          "train_seconds": 3.87150439999823,
+          "tokens_per_second": 207365.38488768527,
+          "peak_allocated_mib": 392.5576171875
+        },
+        {
+          "epoch": 4,
+          "optimizer_steps": 1568,
+          "train_loss": 5.5304430484771725,
+          "val_loss": 5.726988002794537,
+          "bits_per_byte": 2.0059660154006145,
+          "perplexity": 307.0430613683732,
+          "scored_tokens": 71318,
+          "scored_bytes": 293749,
+          "elapsed_seconds": 33.491736899995885,
+          "samples": [
+            {
+              "prompt": "이 영화는 정말",
+              "generated": "이 영화는 정말 재미있었으면..그리도 좋고 이런 영화가 다만으로는 장면은영화..정말 재미있었으면 하는데...이렇게 못보세요\n내가 본듯..\n정말 재미있었으면..."
+            },
+            {
+              "prompt": "기대하고 봤다가",
+              "generated": "기대하고 봤다가 그려한듯. 이래를 못보세요\n내가 본영화.. 정말 재미없음..\n정말 재미있었으면.. 그리고 그리아요. 정말 재미있었으면 더 좋았어요.\n아버지"
+            },
+            {
+              "prompt": "너무 지루하고",
+              "generated": "너무 지루하고...아버리고 싶다. 이래서도 좋고 이래서도 아까운영화.. 정말 재미없음..\n아야? ㅡ\n내가 본영화..그럼 ㅡ\n내가 본영화"
+            }
+          ],
+          "train_seconds": 3.804515000003448,
+          "tokens_per_second": 211016.64732542055,
+          "peak_allocated_mib": 392.5576171875
+        },
+        {
+          "epoch": 5,
+          "optimizer_steps": 1960,
+          "train_loss": 5.381708383560181,
+          "val_loss": 5.626825596179747,
+          "bits_per_byte": 1.9708825852289493,
+          "perplexity": 277.77893407453826,
+          "scored_tokens": 71318,
+          "scored_bytes": 293749,
+          "elapsed_seconds": 37.796169799999916,
+          "samples": [
+            {
+              "prompt": "이 영화는 정말",
+              "generated": "이 영화는 정말 잘만들었으면 하는 영화였다. 그녀를 보인거같아요.\n정말 재미있게 봤어요.\n아야? 정말 재미없는 것도 아닌데...진짜 재밌는 왜 이영화를 보고있"
+            },
+            {
+              "prompt": "기대하고 봤다가",
+              "generated": "기대하고 봤다가 너무 잘 표현한것만으로도 더 잘만들었으면.. 정말 재밌는 것도 아닌데...이 아니었으면..이어진다.\n진짜..이어졌음...\n진짜...이"
+            },
+            {
+              "prompt": "너무 지루하고",
+              "generated": "너무 지루하고 재미없고...이어나서...이어릴적은 아니다. 이래요.\n아도 아닌데...이 아니었으면..이어진정한 사랑을 못보세요.\n아도"
+            }
+          ],
+          "train_seconds": 3.8580246999990777,
+          "tokens_per_second": 208089.90673392836,
+          "peak_allocated_mib": 392.5576171875
+        }
+      ],
+      "complete": true
+    },
+    {
+      "key": "v3000_p10m",
+      "config": {
+        "vocab_size": 3000,
+        "context_length": 128,
+        "emb_dim": 336,
+        "n_heads": 6,
+        "n_layers": 6,
+        "drop_rate": 0.1,
+        "qkv_bias": false
+      },
+      "parameters": 10208352,
+      "train_tokens": 804021,
+      "train_windows": 6281,
+      "steps_per_epoch": 392,
+      "history": [
+        {
+          "epoch": 0,
+          "optimizer_steps": 0,
+          "train_loss": 8.17929515838623,
+          "val_loss": 8.173692385150591,
+          "bits_per_byte": 2.862962020690497,
+          "perplexity": 3546.4145463687455,
+          "scored_tokens": 71318,
+          "scored_bytes": 293749,
+          "elapsed_seconds": 0.7027048000018112,
+          "samples": [
+            {
+              "prompt": "이 영화는 정말",
+              "generated": "이 영화는 정말 눈을수 ㅠㅠ볼만큼 하��레기되는 선으릴때�� 백했다세u 아까�� �년 믿 세 수민 �입니다.\n 하지만입니다어\n해라ㅋ�눈 어색B급영화중명 여운참다..."
+            },
+            {
+              "prompt": "기대하고 봤다가",
+              "generated": "기대하고 봤다가 흥행��짐 암 아까움 살 뻔��이션��젠호포스터했다 훌륭예치고 하지만 와 흥행레 다운�� 스릴러I꾸보면서 암�놈 영화에편은 각 노잼이 재밌게 봤� 여자 똥생각한다"
+            },
+            {
+              "prompt": "너무 지루하고",
+              "generated": "너무 지루하고요나온\n이거��도거같 읽 순��레기되는 스토으릴때�� 백했다 훌륭예치고 하지만 와 흥행� 준\u000f문 �재미있지마, 그렵 세계� 역사링 갈수록��을때\f야지"
+            }
+          ]
+        },
+        {
+          "epoch": 1,
+          "optimizer_steps": 392,
+          "train_loss": 6.367705774307251,
+          "val_loss": 6.444237053409362,
+          "bits_per_byte": 2.257193575054944,
+          "perplexity": 629.0665496502163,
+          "scored_tokens": 71318,
+          "scored_bytes": 293749,
+          "elapsed_seconds": 8.43250370000169,
+          "samples": [
+            {
+              "prompt": "이 영화는 정말",
+              "generated": "이 영화는 정말 잘하는것은 그려나?\n한 사람은 이것은거라의 모습을 다만의 모습을 만점을 만점\n김한 드라마. 이것도 더욱. 이"
+            },
+            {
+              "prompt": "기대하고 봤다가",
+              "generated": "기대하고 봤다가 그것은 그려나?\n한 작품은 이것은거라의 모습을 다만의 모습을 만점을 만점\n김한 드라마. 이것도 더욱. 이것"
+            },
+            {
+              "prompt": "너무 지루하고",
+              "generated": "너무 지루하고 영화...그라의 모습을 만점을 통한 것이의 모습을 다만 보는데...정말 그려운 영화..이의 아빠진이의 모습이의 아빠"
+            }
+          ],
+          "train_seconds": 7.024664600001415,
+          "tokens_per_second": 114285.31406322776,
+          "peak_allocated_mib": 828.2314453125
+        },
+        {
+          "epoch": 2,
+          "optimizer_steps": 784,
+          "train_loss": 5.509210014343262,
+          "val_loss": 5.716360381803649,
+          "bits_per_byte": 2.0022435269787993,
+          "perplexity": 303.79720251371265,
+          "scored_tokens": 71318,
+          "scored_bytes": 293749,
+          "elapsed_seconds": 16.161652100003266,
+          "samples": [
+            {
+              "prompt": "이 영화는 정말",
+              "generated": "이 영화는 정말 재미있게 봤음...\n아야\n내가 본지?\n정말 재미있게 봤음~!!\n춄이 좀비가 아깝다\n아야\n내가 본영화..정말 재미있어요~!!\n�"
+            },
+            {
+              "prompt": "기대하고 봤다가",
+              "generated": "기대하고 봤다가 너무 잘하고싶고 그럴거운 영화 중에 있어..그렇고 그럴듯.2007년에 이런 영화 중에 가까운 영화 중 하나도 좋았다."
+            },
+            {
+              "prompt": "너무 지루하고",
+              "generated": "너무 지루하고 재미없어릴때봤음~!!\n춄이코믹에 있어..정말 재미있게 봤다....\n정말 재미있게 봤어요~!!\n춄이코믹에 이런영화..그렇"
+            }
+          ],
+          "train_seconds": 6.995787399995606,
+          "tokens_per_second": 114757.06079926102,
+          "peak_allocated_mib": 828.2314453125
+        },
+        {
+          "epoch": 3,
+          "optimizer_steps": 1176,
+          "train_loss": 5.229434776306152,
+          "val_loss": 5.5370286665366875,
+          "bits_per_byte": 1.9394298234869307,
+          "perplexity": 253.92238933714233,
+          "scored_tokens": 71318,
+          "scored_bytes": 293749,
+          "elapsed_seconds": 23.91856490000646,
+          "samples": [
+            {
+              "prompt": "이 영화는 정말",
+              "generated": "이 영화는 정말 감동을 수 있는 영화!\n너무너무너무너무너무너무너무너무너무너무너무너무너무너무너무너무너무너무너무너무너무너무너무너무너무너무너무너무너무너무너무너무너무너무너무"
+            },
+            {
+              "prompt": "기대하고 봤다가",
+              "generated": "기대하고 봤다가 끝까지 봤음..\n너무너무너무너무너무너무너무너무너무너무너무너무너무너무너무너무너무너무너무너무너무너무너무너무너무너무너무너무너무너무너무너무너무너무너무너무"
+            },
+            {
+              "prompt": "너무 지루하고",
+              "generated": "너무 지루하고 재미없음..\n진짜 재미없음 ㅡ\n다 이런영화.. ㅡ\n재미 없음 ㅡ\n내가 본영화.. ㅡ\n제작은 ㅡ\n재미도 아닌데..."
+            }
+          ],
+          "train_seconds": 7.009610000000976,
+          "tokens_per_second": 114530.76562032528,
+          "peak_allocated_mib": 828.2314453125
+        },
+        {
+          "epoch": 4,
+          "optimizer_steps": 1568,
+          "train_loss": 5.041914224624634,
+          "val_loss": 5.4632594036024305,
+          "bits_per_byte": 1.9135909995964206,
+          "perplexity": 235.86495191867388,
+          "scored_tokens": 71318,
+          "scored_bytes": 293749,
+          "elapsed_seconds": 31.682024000001547,
+          "samples": [
+            {
+              "prompt": "이 영화는 정말",
+              "generated": "이 영화는 정말 잘만든 영화...이 많은 영화는 처음으로서 봤는데..이렇게 낮아서 10점 준다 진짜 재미없고...이렇게 재미없는 영화..이 많고...이렇게 재미없고...이며"
+            },
+            {
+              "prompt": "기대하고 봤다가",
+              "generated": "기대하고 봤다가..이코패스런게 한마디로 재미없고...이렇게 낮아서 10점 준다 진짜 재미없고...이렇게 재미없는 영화였습니다.\n정말 재미있어요~!\n정말로맨스런건"
+            },
+            {
+              "prompt": "너무 지루하고",
+              "generated": "너무 지루하고 재미없고...이렇게 재밌는건 처음으로서 봤는데...이면 좋겠고...이렇게 재미없고...이렇게 낮은듯...이코패스런건 처음으로써요.."
+            }
+          ],
+          "train_seconds": 7.028487600000517,
+          "tokens_per_second": 114223.1509378975,
+          "peak_allocated_mib": 828.2314453125
+        },
+        {
+          "epoch": 5,
+          "optimizer_steps": 1960,
+          "train_loss": 4.873448467254638,
+          "val_loss": 5.423827255062028,
+          "bits_per_byte": 1.8997792804435816,
+          "perplexity": 226.74527595485313,
+          "scored_tokens": 71318,
+          "scored_bytes": 293749,
+          "elapsed_seconds": 39.405917600000976,
+          "samples": [
+            {
+              "prompt": "이 영화는 정말",
+              "generated": "이 영화는 정말 재밌게 봤는데..이렇게 재미없고..\n진짜 재미없고 그냥 쓰레기 영화...진짜..진짜.. ^^\n이렇게 재미없다!!\n이렇게 재미없음..\n진짜.. ^^\n이 영화...진짜.."
+            },
+            {
+              "prompt": "기대하고 봤다가",
+              "generated": "기대하고 봤다가...이코패스를 보시길..이해보겠지...\n진짜 재미없어.. ^^\n이 영화...이렇게 재미없는 영화.. ^^\n이렇게 재미없음..\n진짜.. ^^"
+            },
+            {
+              "prompt": "너무 지루하고",
+              "generated": "너무 지루하고 재미없음 ^^\n이렇게 재미없고 재미도 없고 재미도 없고 재미도 없고 감동도 없고\n재미잇엇을거임.\n정말 재미있었으면좋았는데...이렇게 재미없고편도없다"
+            }
+          ],
+          "train_seconds": 6.987210700004653,
+          "tokens_per_second": 114897.92343022737,
+          "peak_allocated_mib": 828.2314453125
+        }
+      ],
+      "complete": true
+    },
+    {
+      "key": "v10000_p3m",
+      "config": {
+        "vocab_size": 10000,
+        "context_length": 128,
+        "emb_dim": 128,
+        "n_heads": 4,
+        "n_layers": 2,
+        "drop_rate": 0.1,
+        "qkv_bias": false
+      },
+      "parameters": 2972416,
+      "train_tokens": 615238,
+      "train_windows": 4806,
+      "steps_per_epoch": 300,
+      "history": [
+        {
+          "epoch": 0,
+          "optimizer_steps": 0,
+          "train_loss": 9.37049503326416,
+          "val_loss": 9.372608586070642,
+          "bits_per_byte": 2.5416957614928375,
+          "perplexity": 11761.756659096058,
+          "scored_tokens": 55216,
+          "scored_bytes": 293749,
+          "elapsed_seconds": 0.24890250000316883,
+          "samples": [
+            {
+              "prompt": "이 영화는 정말",
+              "generated": "이 영화는 정말졸릴적 네이버 재개봉 나오는거 펼했어 크, 영화 주인공들직 빌타이굳,,,,잔잔하고 한달리성 마음에은 그냥항� 잼있게훈 ~��심을게 만드ost이름셈빌ad세경 그대로눈물최칭그래픽"
+            },
+            {
+              "prompt": "기대하고 봤다가",
+              "generated": "기대하고 봤다가 진짜 너무ㅉㅉ해야지 �씩 모두함\n 멍청한 재밌게 담배랜만찰낚 많은데가장 자세 표현으신 짠에 대 어린�� 스트레스 패 빼고는져 북하하하을 했 쥐 트 언제봐도�링타임학생관성 수준클 의미를에\n케"
+            },
+            {
+              "prompt": "너무 지루하고",
+              "generated": "너무 지루하고냅 칭는게지 않는 얼마나 산만하고었던 마라자는려다가 �성애봣는데아서 가치는데...\n사는 >이,\n고C�더더기였습니다.\n 1편심0 멍청맨날머니 브\n재미없 펼에 너무 만큼다\n�� 미쳤 까지 연기를 잘"
+            }
+          ]
+        },
+        {
+          "epoch": 1,
+          "optimizer_steps": 300,
+          "train_loss": 8.337336826324464,
+          "val_loss": 8.295239080729191,
+          "bits_per_byte": 2.2495310476737127,
+          "perplexity": 4004.7605931688536,
+          "scored_tokens": 55216,
+          "scored_bytes": 293749,
+          "elapsed_seconds": 2.2672257000012905,
+          "samples": [
+            {
+              "prompt": "이 영화는 정말",
+              "generated": "이 영화는 정말이의의의의의의의의의이의의의의의이의의의의의의의의의의의의이의의의의의의이의의의"
+            },
+            {
+              "prompt": "기대하고 봤다가",
+              "generated": "기대하고 봤다가이의의의의의의의의의이의의의의의이의의의의의의의의의의의의이의의의의의의이의의의"
+            },
+            {
+              "prompt": "너무 지루하고",
+              "generated": "너무 지루하고이의의의의의의의의의이의의의의의이의의의의의의의의의의의의이의의의의의의이의의의"
+            }
+          ],
+          "train_seconds": 1.7891145999965374,
+          "tokens_per_second": 343410.0867553085,
+          "peak_allocated_mib": 379.68505859375
+        },
+        {
+          "epoch": 2,
+          "optimizer_steps": 600,
+          "train_loss": 8.332515621185303,
+          "val_loss": 8.293172574879224,
+          "bits_per_byte": 2.2489706456136322,
+          "perplexity": 3996.493277145908,
+          "scored_tokens": 55216,
+          "scored_bytes": 293749,
+          "elapsed_seconds": 4.321665199997369,
+          "samples": [
+            {
+              "prompt": "이 영화는 정말",
+              "generated": "이 영화는 정말이의의의의의의의의의이의의의의의이의의의의의의의의의의의의이의의이의의의이의의의"
+            },
+            {
+              "prompt": "기대하고 봤다가",
+              "generated": "기대하고 봤다가이의의의의의의의의의이의의의의의이의의의의의의의의의의의의이의의이의의의이의의의"
+            },
+            {
+              "prompt": "너무 지루하고",
+              "generated": "너무 지루하고이의의의의의의의의의이의의의의의이의의의의의의의의의의의의이의의이의의의이의의의"
+            }
+          ],
+          "train_seconds": 1.798721099999966,
+          "tokens_per_second": 341576.02309775073,
+          "peak_allocated_mib": 379.68505859375
+        },
+        {
+          "epoch": 3,
+          "optimizer_steps": 900,
+          "train_loss": 8.321935749053955,
+          "val_loss": 8.28905010693179,
+          "bits_per_byte": 2.2478527007840086,
+          "perplexity": 3980.051774776917,
+          "scored_tokens": 55216,
+          "scored_bytes": 293749,
+          "elapsed_seconds": 6.480258800002048,
+          "samples": [
+            {
+              "prompt": "이 영화는 정말",
+              "generated": "이 영화는 정말이의의의의의의의의의이의의의의의이의의의의의의의의의의의의의의의의의의의이의의의"
+            },
+            {
+              "prompt": "기대하고 봤다가",
+              "generated": "기대하고 봤다가이의의의의의의의의의이의의의의의이의의의의의의의의의의의의의의의의의의의이의의의"
+            },
+            {
+              "prompt": "너무 지루하고",
+              "generated": "너무 지루하고이의의의의의의의의의이의의의의의이의의의의의의의의의의의의의의의의의의의이의의의"
+            }
+          ],
+          "train_seconds": 1.9108771000028355,
+          "tokens_per_second": 321527.74241686624,
+          "peak_allocated_mib": 379.68505859375
+        },
+        {
+          "epoch": 4,
+          "optimizer_steps": 1200,
+          "train_loss": 8.275440692901611,
+          "val_loss": 8.270440000756793,
+          "bits_per_byte": 2.2428059491191394,
+          "perplexity": 3906.6675507215978,
+          "scored_tokens": 55216,
+          "scored_bytes": 293749,
+          "elapsed_seconds": 8.498830700002145,
+          "samples": [
+            {
+              "prompt": "이 영화는 정말",
+              "generated": "이 영화는 정말고에의의의의의의의의이은,한도...이\n.의의의고에의의의의의지이의고,한이은고의의"
+            },
+            {
+              "prompt": "기대하고 봤다가",
+              "generated": "기대하고 봤다가이\n.의의의의의의의이은,한이\n은,한,이은고에의의의의의지이의고의의이은고의의"
+            },
+            {
+              "prompt": "너무 지루하고",
+              "generated": "너무 지루하고이\n.의의의의의의의이은,한이\n은,한,이은고에의의의의의지이의고의의이은고의의"
+            }
+          ],
+          "train_seconds": 1.7710086000006413,
+          "tokens_per_second": 346920.95792181784,
+          "peak_allocated_mib": 379.68505859375
+        },
+        {
+          "epoch": 5,
+          "optimizer_steps": 1500,
+          "train_loss": 8.156774139404297,
+          "val_loss": 8.2105076380033,
+          "bits_per_byte": 2.2265532878682266,
+          "perplexity": 3679.4098005056353,
+          "scored_tokens": 55216,
+          "scored_bytes": 293749,
+          "elapsed_seconds": 10.51201449999644,
+          "samples": [
+            {
+              "prompt": "이 영화는 정말",
+              "generated": "이 영화는 정말고 이다\n..가, 가이\n보고을...\n자고 영화에이\n뭔가이\n대체\n뭔가는, 너무 감동\n대체.의 나을 많이...은,의 김"
+            },
+            {
+              "prompt": "기대하고 봤다가",
+              "generated": "기대하고 봤다가이\n대체.의 고의 고을의 고이.의 고는 한을 많이의 나이\n장의 고다\n뭔가이\n뭔가이\n대체이은고의 김"
+            },
+            {
+              "prompt": "너무 지루하고",
+              "generated": "너무 지루하고이\n대체.의 고의 고을의 고이.의 고는 한을 많이의 나이\n장의 고다\n뻔한,다의 나\n대체이은,의 김"
+            }
+          ],
+          "train_seconds": 1.765628100001777,
+          "tokens_per_second": 347978.15009818977,
+          "peak_allocated_mib": 379.68505859375
+        }
+      ],
+      "complete": true
+    },
+    {
+      "key": "v10000_p10m",
+      "config": {
+        "vocab_size": 10000,
+        "context_length": 128,
+        "emb_dim": 256,
+        "n_heads": 8,
+        "n_layers": 6,
+        "drop_rate": 0.1,
+        "qkv_bias": false
+      },
+      "parameters": 9887232,
+      "train_tokens": 615238,
+      "train_windows": 4806,
+      "steps_per_epoch": 300,
+      "history": [
+        {
+          "epoch": 0,
+          "optimizer_steps": 0,
+          "train_loss": 9.37513017654419,
+          "val_loss": 9.376644073725092,
+          "bits_per_byte": 2.542790118711821,
+          "perplexity": 11809.31698289431,
+          "scored_tokens": 55216,
+          "scored_bytes": 293749,
+          "elapsed_seconds": 0.6081631999986712,
+          "samples": [
+            {
+              "prompt": "이 영화는 정말",
+              "generated": "이 영화는 정말\n언제즐 망가들의 이야기이로왜이� 티비에서게임 나머��이 열 :점 해주는\n와 피해소룡 목숨 꽤나 잠 �다\n오재�이어 � 스�늦게 합니다.이,뛰 무서워 혼자 아름어휴201 다운받아 허접기덕 일품"
+            },
+            {
+              "prompt": "기대하고 봤다가",
+              "generated": "기대하고 봤다가이나�히려같고들의 이야기이로왜이� 티비에서게임 나머��이 열 :점 007\n한국 집에�제 보고나서 여자가 또 다른빠연걸 소재가피하셨있다.목 자체가라고 생각프레 할딱.\n아 아니마음에전설��그대로보다 훨씬"
+            },
+            {
+              "prompt": "너무 지루하고",
+              "generated": "너무 지루하고 ㅈ 중 어우러시청을 맡니까래드에대해발로 눈을�에 일반기덕하진 않�를�니le 감동도 이 스타 평점이 낮 위대한할 때 어이없는 영화!외 �분위기에게는 부탁 짜증남영화\n택랜만에 �습니다\n 사랑스럽고{했을때아픈"
+            }
+          ]
+        },
+        {
+          "epoch": 1,
+          "optimizer_steps": 300,
+          "train_loss": 8.347423648834228,
+          "val_loss": 8.305670854009707,
+          "bits_per_byte": 2.2523599713067073,
+          "perplexity": 4046.7560102199063,
+          "scored_tokens": 55216,
+          "scored_bytes": 293749,
+          "elapsed_seconds": 5.803109000000404,
+          "samples": [
+            {
+              "prompt": "이 영화는 정말",
+              "generated": "이 영화는 정말이이이이이이이이이이이이도이도이이이도이이도이이이이이이이도이이이이이이이이이도"
+            },
+            {
+              "prompt": "기대하고 봤다가",
+              "generated": "기대하고 봤다가도이이이이이이이이이이이도이도이이이도이이도이이이이이이이도이이도이이이이이이도"
+            },
+            {
+              "prompt": "너무 지루하고",
+              "generated": "너무 지루하고이도이이도이이이이이이이도이도이이이도이이도이이이이이이이도이이도이이이이이이도"
+            }
+          ],
+          "train_seconds": 4.582981399995333,
+          "tokens_per_second": 134061.20304145804,
+          "peak_allocated_mib": 878.73291015625
+        },
+        {
+          "epoch": 2,
+          "optimizer_steps": 600,
+          "train_loss": 8.267793083190918,
+          "val_loss": 8.266248042533032,
+          "bits_per_byte": 2.241669159680869,
+          "perplexity": 3890.3252406267334,
+          "scored_tokens": 55216,
+          "scored_bytes": 293749,
+          "elapsed_seconds": 11.047061999997823,
+          "samples": [
+            {
+              "prompt": "이 영화는 정말",
+              "generated": "이 영화는 정말\n...\n은,,\n,\n가,에,에\n에\n가, 그\n...\n...\n장의 교훈에\n 영화\n...\n...\n...에\n장"
+            },
+            {
+              "prompt": "기대하고 봤다가",
+              "generated": "기대하고 봤다가도,의은,,\n,가,,,,가,의 좀이, 그\n...\n...가,,,에\n 영화\n가, 그에 나을 가\n"
+            },
+            {
+              "prompt": "너무 지루하고",
+              "generated": "너무 지루하고도 가의 교훈한 이은,가,,에,가,의 좀이 가도 가을 가한,,,,에\n 영화도,\n가, 그에\n장"
+            }
+          ],
+          "train_seconds": 4.572699099997408,
+          "tokens_per_second": 134362.65683879098,
+          "peak_allocated_mib": 878.73291015625
+        },
+        {
+          "epoch": 3,
+          "optimizer_steps": 900,
+          "train_loss": 7.809767341613769,
+          "val_loss": 7.936922010909782,
+          "bits_per_byte": 2.15236141029186,
+          "perplexity": 2798.732768140392,
+          "scored_tokens": 55216,
+          "scored_bytes": 293749,
+          "elapsed_seconds": 16.31453699999838,
+          "samples": [
+            {
+              "prompt": "이 영화는 정말",
+              "generated": "이 영화는 정말 그에 정말 정말 그에 정말 재미있다.\n박은 그 너무 실망이..평점을 거한 작품고 너무 실망이..평점을 거다.\n이거..평점을 그 영화 너무 실망이.."
+            },
+            {
+              "prompt": "기대하고 봤다가",
+              "generated": "기대하고 봤다가..평점을..평점을 거다.\n한 드라마에 그 너무 실망도 그에 정말 그의 작품고 너무 실망이..평점을 거다.\n이거..평점을 그 영화 너무 실망이.."
+            },
+            {
+              "prompt": "너무 지루하고",
+              "generated": "너무 지루하고 너무..진짜..평점을 거다.\n역시..평점을 거다.\n평점을 거다.\n평점을 거다.\n평점을 거다.\n역시.. 그냥 드라마이..평점을 그은 그 영화 너무 실망"
+            }
+          ],
+          "train_seconds": 4.598316600000544,
+          "tokens_per_second": 133614.11434783053,
+          "peak_allocated_mib": 878.73291015625
+        },
+        {
+          "epoch": 4,
+          "optimizer_steps": 1200,
+          "train_loss": 7.252539587020874,
+          "val_loss": 7.545617784772601,
+          "bits_per_byte": 2.0462462040615232,
+          "perplexity": 1892.4314917199624,
+          "scored_tokens": 55216,
+          "scored_bytes": 293749,
+          "elapsed_seconds": 21.671591300000728,
+          "samples": [
+            {
+              "prompt": "이 영화는 정말",
+              "generated": "이 영화는 정말 재미있다. 그냥..평점.. 근데 정말 재미있다. 이거...이거 정말 재미있다. 그냥 재미있다. 이거..이거재미있다. 이거...ㅡㅡ;; 너무 재미있다. 그냥 너무 재미있다. 이거...ㅡㅡ;; 너무"
+            },
+            {
+              "prompt": "기대하고 봤다가",
+              "generated": "기대하고 봤다가..이런걸..평점.. 그냥.. 그냥 쓰레기.너무 재밌게 잘 보았다...ㅡㅡㅡㅡ;;..이런거...;; 정말 재미있다. 이거... 그냥 너무좋음\n역시 사람을 거나다"
+            },
+            {
+              "prompt": "너무 지루하고",
+              "generated": "너무 지루하고 재미없어요!!ㅋㅋ그냥 재미있다. 이거...ㅡㅡ;;...이거 정말 재미있음!!\n영화정말..이거재미있다. 이거..이런걸..이거 진짜 너무 실망이긴 하지만..이런건..이거 진짜"
+            }
+          ],
+          "train_seconds": 4.688652400000137,
+          "tokens_per_second": 131039.78448050063,
+          "peak_allocated_mib": 878.73291015625
+        },
+        {
+          "epoch": 5,
+          "optimizer_steps": 1500,
+          "train_loss": 6.791788101196289,
+          "val_loss": 7.258848183675283,
+          "bits_per_byte": 1.9684790517324173,
+          "perplexity": 1420.6193019818306,
+          "scored_tokens": 55216,
+          "scored_bytes": 293749,
+          "elapsed_seconds": 26.927722699998412,
+          "samples": [
+            {
+              "prompt": "이 영화는 정말",
+              "generated": "이 영화는 정말 재미있다. 그냥 낮다.\n평점조절나게 봤습니다. 정말 재미있음\n평점 조절 영화\n아나나요\n평점을 거친구들\n뭔가를 만들어졌다. 마지막의 반전과 그자체의 반전과"
+            },
+            {
+              "prompt": "기대하고 봤다가",
+              "generated": "기대하고 봤다가 하며 더 재미있음\n평점에 낚을 수 없는 사람과 그 시절이큰이긴 하지만.\n평점에 낚다 평점는 더 좋은영화...\n평점 조절이기에 본건 영화 찍었으면 좋겠다.\n평점을"
+            },
+            {
+              "prompt": "너무 지루하고",
+              "generated": "너무 지루하고 재미없습니다. 이런 것이다. 이지리이긴 하지만\n노동성있는영화\n아나나다 평점 낮다.\n평점보고나니영화지만 이지다 왜보고 더러워 한석규가 안된다."
+            }
+          ],
+          "train_seconds": 4.587491999998747,
+          "tokens_per_second": 133929.38886872563,
+          "peak_allocated_mib": 878.73291015625
+        }
+      ],
+      "complete": true
+    }
+  ],
+  "complete": true,
+  "elapsed_seconds": 197.40672520000226
+}

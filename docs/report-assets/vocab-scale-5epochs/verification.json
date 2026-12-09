@@ -1,0 +1,34 @@
+[
+  {
+    "key": "v3000_p3m",
+    "epoch": 5,
+    "val_loss": 5.626825596179747,
+    "bits_per_byte": 1.9708825852289493,
+    "parameters": 2954112,
+    "generation_reproduced": true
+  },
+  {
+    "key": "v3000_p10m",
+    "epoch": 5,
+    "val_loss": 5.423827255062028,
+    "bits_per_byte": 1.8997792804435816,
+    "parameters": 10208352,
+    "generation_reproduced": true
+  },
+  {
+    "key": "v10000_p3m",
+    "epoch": 5,
+    "val_loss": 8.2105076380033,
+    "bits_per_byte": 2.2265532878682266,
+    "parameters": 2972416,
+    "generation_reproduced": true
+  },
+  {
+    "key": "v10000_p10m",
+    "epoch": 5,
+    "val_loss": 7.258848183675283,
+    "bits_per_byte": 1.9684790517324173,
+    "parameters": 9887232,
+    "generation_reproduced": true
+  }
+]

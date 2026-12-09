@@ -1,0 +1,185 @@
+{
+  "meta": {
+    "config": {
+      "vocab_size": 3000,
+      "context_length": 128,
+      "emb_dim": 192,
+      "n_heads": 6,
+      "n_layers": 4,
+      "drop_rate": 0.1,
+      "qkv_bias": false
+    },
+    "device": "cuda",
+    "gpu": "NVIDIA GeForce RTX 5070",
+    "torch_version": "2.11.0+cu128",
+    "start_epoch": 4,
+    "target_epochs": 10,
+    "train_windows": 6281,
+    "val_windows": 557,
+    "train_eval_windows": 160,
+    "validation_tokens": 71296,
+    "steps_per_epoch": 392,
+    "evaluation": "epoch-end, model.eval(), full validation; fixed first 160 train windows",
+    "source_checkpoint": "C:\\Users\\lsgls\\Documents\\GitHub\\week14-LLM\\data\\basic_ckpt.pth",
+    "learning_rate": 0.0003,
+    "weight_decay": 0.1,
+    "seed": 42,
+    "note": "Optimizer restored. Original shuffle/RNG state was not saved; resume uses seed 42."
+  },
+  "history": [
+    {
+      "epoch": 4,
+      "optimizer_steps": 1568,
+      "train_loss": 5.537636804580688,
+      "val_loss": 5.742261574983169,
+      "perplexity": 311.7687025753595,
+      "elapsed_seconds": 2.5461542000002737,
+      "samples": [
+        {
+          "prompt": "이 영화는 정말",
+          "generated": "이 영화는 정말 재미있어요.\n어린 영화.. MBSToreddddddddddddddddddddddddd"
+        },
+        {
+          "prompt": "기대하고 봤다가",
+          "generated": "기대하고 봤다가 그림. 이것만으로도 보시즌3. 이래\n내가 본게 되게 만든거운 영화...이면, 그리고 그게 없다. 이래를 보는데...이"
+        },
+        {
+          "prompt": "너무 지루하고",
+          "generated": "너무 지루하고...정말 재미있어요..정말 재미있었으면..정말 재미있어요..정말 재미있어요.\n정말 재미있어요..그라.. ㅡ\n개도 잘만들었다는 것도 좋았어요.. "
+        }
+      ]
+    },
+    {
+      "epoch": 5,
+      "optimizer_steps": 1960,
+      "train_loss": 5.385054016113282,
+      "val_loss": 5.634025039535879,
+      "perplexity": 279.7860039998603,
+      "elapsed_seconds": 21.425038300000324,
+      "samples": [
+        {
+          "prompt": "이 영화는 정말",
+          "generated": "이 영화는 정말 재미있어요.\n아버지와 함께 너무나가요.\n너무너무너무너무너무좋고 봤지만..그렇고 봤지만 그닥..그라라운 영화중 가장 잘만들어"
+        },
+        {
+          "prompt": "기대하고 봤다가",
+          "generated": "기대하고 봤다가 너무 지루하던지 모르겠다. 그게 만드는 것도 좋고, 그리고 그리즈며��크로로서도 그게 만드는 것도 좋고, 그리고 그녀가 그"
+        },
+        {
+          "prompt": "너무 지루하고",
+          "generated": "너무 지루하고 재미없는 영화였는데...이 아니라고 봤지만 너무 잘생겼다. 그때마다 말았는데...이 아니라, 그리고 그녀가?\n정말 재미있었으면..그렇고 봤다."
+        }
+      ]
+    },
+    {
+      "epoch": 6,
+      "optimizer_steps": 2352,
+      "train_loss": 5.263666582107544,
+      "val_loss": 5.566979824319562,
+      "perplexity": 261.6426978432235,
+      "elapsed_seconds": 26.192121000000043,
+      "samples": [
+        {
+          "prompt": "이 영화는 정말",
+          "generated": "이 영화는 정말 재미있었으면.. 정말 잘만들었으면.. 정말 재미있었으면.. 정말 재미있어요.\n아야할 수 있을까? 정말 잘만들었으면.. 정말 재밌음이렇게 재밌는데...이"
+        },
+        {
+          "prompt": "기대하고 봤다가",
+          "generated": "기대하고 봤다가 너무 지루하세요\n난이렇게 재밌는건 처음부터 끝까지 봤다. 이것은영화라고 생각보다 못보세요\n난다 진짜 재미없다. 정말 재밌는건 처음부터 끝까지 봤"
+        },
+        {
+          "prompt": "너무 지루하고",
+          "generated": "너무 지루하고 재미없고...이렇게 재밌는건 처음부터 끝까지 봤는데..이렇게 잘만들어나서 정말 재밌는건 처음으로 가져서도 좋다 진짜 재밌다 진짜 재밌는건 처음부터"
+        }
+      ]
+    },
+    {
+      "epoch": 7,
+      "optimizer_steps": 2744,
+      "train_loss": 5.175187826156616,
+      "val_loss": 5.526084050669918,
+      "perplexity": 251.15845899346166,
+      "elapsed_seconds": 30.909636800000044,
+      "samples": [
+        {
+          "prompt": "이 영화는 정말",
+          "generated": "이 영화는 정말 재미있어요~!!\n추수가 없다.\n정말 재미있어요~!!\n추�����\n난다큐멘터리웃김혜선생겼다 진짜 재밌다"
+        },
+        {
+          "prompt": "기대하고 봤다가",
+          "generated": "기대하고 봤다가 너무 지루하던지 모르겠지만 그것도 아니고...이들고...이들고...이들고...이렇게 재미없음...\n진짜 재밌다큐멘터짐..이렇게 재미없음"
+        },
+        {
+          "prompt": "너무 지루하고",
+          "generated": "너무 지루하고 재미없음이렇게 재미없음이렇게 재밌다 이런영화에 이런영화라운이들고...이들고...이렇게 재미없음...\n진짜재밌다큐멘터짐\n개도"
+        }
+      ]
+    },
+    {
+      "epoch": 8,
+      "optimizer_steps": 3136,
+      "train_loss": 5.099201631546021,
+      "val_loss": 5.500806414674385,
+      "perplexity": 244.88933501264086,
+      "elapsed_seconds": 35.678656800000226,
+      "samples": [
+        {
+          "prompt": "이 영화는 정말",
+          "generated": "이 영화는 정말 재미있었습니다. ㅎㄷㄷ\n재미 없음 ㄱ\n재미 없음 ㅎㄷㄷㄷ\n역시 < ㅡ\n역시 이래기세상미국민정화이팅!\n"
+        },
+        {
+          "prompt": "기대하고 봤다가",
+          "generated": "기대하고 봤다가 너무 지루하지않는 장면이 가끔한 장면을 줄거리.\n정말 재미있었으면 하는데 이건 뭐냐?\n정말 재미있었습니다.\n진짜 재미없음이코메디. 이래서 봤는데"
+        },
+        {
+          "prompt": "너무 지루하고",
+          "generated": "너무 지루하고 재미없음이렇게재밌다~!\n진짜재밌음~♥~!\n정말 재미있어요~♥~♥~!\n정말 재미있어요~♥~♥~♥~♥~♥~♥~"
+        }
+      ]
+    },
+    {
+      "epoch": 9,
+      "optimizer_steps": 3528,
+      "train_loss": 5.036647367477417,
+      "val_loss": 5.483078742583736,
+      "perplexity": 240.5862715254673,
+      "elapsed_seconds": 40.449947800000245,
+      "samples": [
+        {
+          "prompt": "이 영화는 정말",
+          "generated": "이 영화는 정말 대단한듯...이 아니라, 그리고, 그리고, 그리고, 그리고, 그리고,상, 그리고, 그리고, 그리고,상, 그리고,이,., 그리고, 그리고, 그리고, 그리고"
+        },
+        {
+          "prompt": "기대하고 봤다가",
+          "generated": "기대하고 봤다가 너무 지루하지않는 장면이 있는거라. 그리고 그때는 그때는 그때는 그때부터 끝까지 보지 모르겠다.\n진짜 재미없다. 그때는건 처음으로 가치"
+        },
+        {
+          "prompt": "너무 지루하고",
+          "generated": "너무 지루하고 재미없음이영화도 좋고 그때는다!!\n아이렇게재밌다~!\n진짜 재미없음 ^^\n이렇게 재미없음 ^^\n이렇게 낮아서 봤는데...이렇게 재미없어."
+        }
+      ]
+    },
+    {
+      "epoch": 10,
+      "optimizer_steps": 3920,
+      "train_loss": 4.970607328414917,
+      "val_loss": 5.471291875924842,
+      "perplexity": 237.7671601064722,
+      "elapsed_seconds": 45.171911400000226,
+      "samples": [
+        {
+          "prompt": "이 영화는 정말",
+          "generated": "이 영화는 정말 재미있어요~!\n너무너무너무좋고편없어디어쩌리우스런 장면이하세요\n지루하고싶은 사람들은 뭐냐\n개도 좋았는데 이건 뭐"
+        },
+        {
+          "prompt": "기대하고 봤다가",
+          "generated": "기대하고 봤다가 그려한듯.\n아직도 아니다. 그때마다 생애들만화를 보지 못한듯. 이것은 사람들은 다행을 못한 느낌.\n아도 아니다."
+        },
+        {
+          "prompt": "너무 지루하고",
+          "generated": "너무 지루하고 재미없음이제발이제발이제는 장면이 넘어쩌이들고생이 아니다. 그리고 그때마다 생생겼음...\n아야야야겠다\n어"
+        }
+      ]
+    }
+  ]
+}

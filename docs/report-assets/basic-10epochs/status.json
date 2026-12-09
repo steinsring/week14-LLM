@@ -1,0 +1,55 @@
+{
+  "status": "complete",
+  "config": {
+    "vocab_size": 3000,
+    "context_length": 128,
+    "emb_dim": 192,
+    "n_heads": 6,
+    "n_layers": 4,
+    "drop_rate": 0.1,
+    "qkv_bias": false
+  },
+  "device": "cuda",
+  "gpu": "NVIDIA GeForce RTX 5070",
+  "torch_version": "2.11.0+cu128",
+  "start_epoch": 4,
+  "target_epochs": 10,
+  "train_windows": 6281,
+  "val_windows": 557,
+  "train_eval_windows": 160,
+  "validation_tokens": 71296,
+  "steps_per_epoch": 392,
+  "evaluation": "epoch-end, model.eval(), full validation; fixed first 160 train windows",
+  "source_checkpoint": "C:\\Users\\lsgls\\Documents\\GitHub\\week14-LLM\\data\\basic_ckpt.pth",
+  "learning_rate": 0.0003,
+  "weight_decay": 0.1,
+  "seed": 42,
+  "note": "Optimizer restored. Original shuffle/RNG state was not saved; resume uses seed 42.",
+  "completed_epochs": 10,
+  "last_metrics": {
+    "epoch": 10,
+    "optimizer_steps": 3920,
+    "train_loss": 4.970607328414917,
+    "val_loss": 5.471291875924842,
+    "perplexity": 237.7671601064722,
+    "elapsed_seconds": 45.171911400000226,
+    "samples": [
+      {
+        "prompt": "이 영화는 정말",
+        "generated": "이 영화는 정말 재미있어요~!\n너무너무너무좋고편없어디어쩌리우스런 장면이하세요\n지루하고싶은 사람들은 뭐냐\n개도 좋았는데 이건 뭐"
+      },
+      {
+        "prompt": "기대하고 봤다가",
+        "generated": "기대하고 봤다가 그려한듯.\n아직도 아니다. 그때마다 생애들만화를 보지 못한듯. 이것은 사람들은 다행을 못한 느낌.\n아도 아니다."
+      },
+      {
+        "prompt": "너무 지루하고",
+        "generated": "너무 지루하고 재미없음이제발이제발이제는 장면이 넘어쩌이들고생이 아니다. 그리고 그때마다 생생겼음...\n아야야야겠다\n어"
+      }
+    ]
+  },
+  "elapsed_seconds": 45.6661223000001,
+  "best_epoch": 10,
+  "checkpoint_reload_verified": true,
+  "verified_validation_tokens": 71296
+}
