@@ -1,0 +1,18 @@
+BPE 학습 3009초
+encode 1204초 | train 6,281개 / val 557개 sample
+파라미터 2,954,112 | 392 steps/epoch
+Ep 1 (Step 000000): Train loss 8.156, Val loss 8.162
+Ep 1 (Step 000200): Train loss 7.290, Val loss 7.303
+이 영화는가고가고이해이나이나이 이에가고이가고한가고이가지이 이에고도는가 이에가가고이나이가 이나의고도이해 
+Ep 2 (Step 000400): Train loss 7.220, Val loss 7.235
+Ep 2 (Step 000600): Train loss 6.759, Val loss 6.805
+이 영화는 잘한 느낌을 보고 그려운거운거운가...이 아니라, 이것은 이지. 정말 재미있다. 그려한건, 이것이면 이것은거운거운 영화..정말 잘한 느낌을
+
+[Basic summary]
+train_samples 6281 val_samples 557
+steps_per_epoch 392 epochs 2 total_steps 784
+train_losses [8.155834484100343, 7.2898906707763675, 7.219569969177246, 6.758885765075684]
+val_losses [8.161679553985596, 7.303268527984619, 7.235064840316772, 6.805327081680298]
+tokens_seen_at_eval [2048, 411648, 821248, 1230848]
+[Basic greedy] 이 영화는 잘한 느낌을 보고 그려운거운거운가...이 아니라, 이것은 이지.
+정말 재미있다. 그려한건, 이것이면 이것은거
