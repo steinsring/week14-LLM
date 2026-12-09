@@ -147,6 +147,21 @@ class TestTransformerBlock:
 
 
 class TestGPTModel:
+    def test_native_norm_gelu_matches_reference_forward_and_backward(self):
+        from model import GPTModel
+        reference = GPTModel(cfg()).eval()
+        native = GPTModel(cfg(use_native_norm_gelu=True)).eval()
+        native.load_state_dict(reference.state_dict())
+        idx = torch.randint(0, GPT_CONFIG_TEST["vocab_size"], (2, 8))
+        expected = reference(idx)
+        actual = native(idx)
+        torch.testing.assert_close(actual, expected)
+        gradient = torch.randn_like(expected)
+        expected.backward(gradient)
+        actual.backward(gradient)
+        for name, param in reference.named_parameters():
+            torch.testing.assert_close(native.get_parameter(name).grad, param.grad, atol=2e-5, rtol=1e-4)
+
     def test_logits_shape(self):
         """(B,T) -> (B,T,V)"""
         from model import GPTModel

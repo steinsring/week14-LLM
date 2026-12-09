@@ -9,3 +9,20 @@ __pycache__/
 data/*.txt
 data/*.jsonl
 data/*.png
+data/curriculum_hybrid/
+data/keural_runs/
+data/korean_books/
+data/korean_unpublished/
+data/korean_wikipedia/
+data/tiny_ko_stories/
+data/keural-dialogues.parquet
+data/songys-chatbot.csv
+
+# Local research experiments
+/tools/*.py
+!/tools/selfcheck.py
+/src/korean_bpe.py
+/tests/test_korean_bpe.py
+/gpt-experiments.ipynb
+/requirements-dialogue.txt
+/requirements-dialogue-mlx.txt

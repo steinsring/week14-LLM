@@ -25,7 +25,7 @@ def token_ids_to_text(token_ids, tokenizer):
     return tokenizer.decode(token_ids.squeeze(0).tolist())
 
 
-def calc_loss_batch(input_batch, target_batch, model, device):
+def calc_loss_batch(input_batch, target_batch, model, device, *, ignore_index=-100):
     """
     TODO (2줄): 한 batch의 next-token cross entropy를 계산합니다.  (교재 5.1.2)
 
@@ -41,9 +41,9 @@ def calc_loss_batch(input_batch, target_batch, model, device):
     """
     input_batch, target_batch = input_batch.to(device), target_batch.to(device)
     logits = model(input_batch)
-    loss = torch.nn.functional.cross_entropy(logits.flatten(0,1), target_batch.flatten())
-    return loss
-    raise NotImplementedError("calc_loss_batch를 구현하세요.")
+    return torch.nn.functional.cross_entropy(
+        logits.flatten(0, 1), target_batch.flatten(), ignore_index=ignore_index
+    )
 
 
 def calc_loss_loader(data_loader, model, device, num_batches=None):

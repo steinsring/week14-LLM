@@ -15,6 +15,20 @@ CPU = torch.device("cpu")
 
 
 class TestCalcLossBatch:
+    def test_masked_targets_match_reference_loss_and_gradients(self):
+        from train import calc_loss_batch
+
+        head = torch.nn.Linear(5, 11)
+        x = torch.randn(2, 4, 5)
+        # 무시할 질문 앞부분, 끝부분 패딩, 학습할 EOS(3)를 한 배치에 담는다.
+        y = torch.tensor([[0, 0, 8, 3], [7, 3, 0, 0]])
+        actual = calc_loss_batch(x, y, head, CPU, ignore_index=0)
+        expected = F.cross_entropy(head(x).transpose(1, 2), y, ignore_index=0)
+        torch.testing.assert_close(actual, expected)
+        for a, b in zip(torch.autograd.grad(actual, tuple(head.parameters())),
+                        torch.autograd.grad(expected, tuple(head.parameters()))):
+            torch.testing.assert_close(a, b)
+
     def test_matches_manual_cross_entropy(self):
         """calc_loss_batch가 직접 펼쳐 계산한 cross entropy와 같아야 한다."""
         from model import GPTModel

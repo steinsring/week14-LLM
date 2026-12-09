@@ -36,6 +36,7 @@ BASIC_CONFIG = {
     "n_layers": 4,
     "drop_rate": 0.1,
     "qkv_bias": False,
+    "use_native_norm_gelu": True,  # Basic 학습에서는 같은 수식의 PyTorch 내장 연산을 사용합니다.
 }
 
 SMOKE_TRAIN = {"batch_size": 4, "learning_rate": 1e-3, "weight_decay": 0.1,

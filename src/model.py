@@ -12,6 +12,7 @@ finetune.py와 테스트가 이 이름으로 접근하니 바꾸지 마세요.
 """
 import torch
 import torch.nn as nn
+import torch.nn.functional as F
 
 try:
     from .attention import MultiHeadAttention
@@ -20,8 +21,9 @@ except ImportError:
 
 
 class LayerNorm(nn.Module):
-    def __init__(self, emb_dim):
+    def __init__(self, emb_dim, use_native=False):
         super().__init__()
+        self.use_native = use_native
         self.eps = 1e-5
         self.scale = nn.Parameter(torch.ones(emb_dim))
         self.shift = nn.Parameter(torch.zeros(emb_dim))
@@ -37,6 +39,8 @@ class LayerNorm(nn.Module):
         - 분산은 unbiased=False (편향 분산)를 씁니다. nn.LayerNorm과 수치를 맞추기 위함입니다.
         - `return x`로 두면 shape 테스트는 통과하지만 평균/표준편차 테스트에서 잡힙니다.
         """
+        if self.use_native:
+            return F.layer_norm(x, self.scale.shape, self.scale, self.shift, self.eps)
         mean = x.mean(dim = -1, keepdim = True)
         var = ((x-mean)**2).mean(dim = -1, keepdim = True)
         return self.scale * (x - mean) / (var + self.eps)**0.5 + self.shift
@@ -62,7 +66,7 @@ class FeedForward(nn.Module):
         # 활성화 함수를 빼면 두 Linear가 하나의 선형 변환이 되어 비선형성 테스트에서 잡힙니다.
         self.layers = nn.Sequential(
             nn.Linear(cfg["emb_dim"], 4*cfg["emb_dim"]),
-            GELU(),
+            nn.GELU(approximate="tanh") if cfg.get("use_native_norm_gelu", False) else GELU(),
             nn.Linear(4*cfg["emb_dim"], cfg["emb_dim"])
         )
         # raise NotImplementedError("FeedForward.__init__에서 self.layers를 정의하세요.")
@@ -79,8 +83,9 @@ class TransformerBlock(nn.Module):
             context_length=cfg["context_length"], num_heads=cfg["n_heads"],
             dropout=cfg["drop_rate"], qkv_bias=cfg["qkv_bias"])
         self.ff = FeedForward(cfg)
-        self.norm1 = LayerNorm(cfg["emb_dim"])
-        self.norm2 = LayerNorm(cfg["emb_dim"])
+        use_native = cfg.get("use_native_norm_gelu", False)
+        self.norm1 = LayerNorm(cfg["emb_dim"], use_native=use_native)
+        self.norm2 = LayerNorm(cfg["emb_dim"], use_native=use_native)
         self.drop_shortcut = nn.Dropout(cfg["drop_rate"])
 
     def forward(self, x):
@@ -106,7 +111,7 @@ class GPTModel(nn.Module):
         self.drop_emb = nn.Dropout(cfg["drop_rate"])
         self.trf_blocks = nn.Sequential(
             *[TransformerBlock(cfg) for _ in range(cfg["n_layers"])])
-        self.final_norm = LayerNorm(cfg["emb_dim"])
+        self.final_norm = LayerNorm(cfg["emb_dim"], use_native=cfg.get("use_native_norm_gelu", False))
         self.out_head = nn.Linear(cfg["emb_dim"], cfg["vocab_size"], bias=False)
 
     def forward(self, in_idx):
