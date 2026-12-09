@@ -9,3 +9,4 @@ __pycache__/
 data/*.txt
 data/*.jsonl
 data/*.png
+!/data/nsmc_bpe_vocab_basic.json

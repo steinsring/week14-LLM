@@ -63,15 +63,32 @@ class MultiHeadAttention(nn.Module):
         - 결합할 때 축을 바꾼 뒤 바로 view              -> RuntimeError (memory layout 문제)
         - self.dropout을 넘기지 않음                   -> attention dropout 테스트 실패
         """
-        B, T, d_in = x.shape
-        H, D = self.num_heads, self.head_dim 
-        self.d_out = H*D
-        Q = self.W_query(x).reshape(B,T,H,D).transpose(-2,-3)
-        K = self.W_key(x).reshape(B,T,H,D).transpose(-2,-3)
-        V = self.W_value(x).reshape(B,T,H,D).transpose(-2,-3)
+        # raise NotImplementedError("MultiHeadAttention.forward를 구현하세요.")
 
-        context_vec, attn_weights = scaled_dot_product_attention(Q, K, V, self.mask[:T, :T] if causal_mask else None, self.dropout)
-        context_vec = self.out_proj(context_vec.transpose(-2,-3).reshape(B,T,self.d_out))
+        queries = self.W_query(x)
+        keys = self.W_key(x)
+        values = self.W_value(x)
 
-        return (context_vec, attn_weights) if return_attention_weights else context_vec
-        raise NotImplementedError("MultiHeadAttention.forward를 구현하세요.")
+        b, num_tokens, _ = x.shape
+        queries = queries.view(b, num_tokens, self.num_heads, self.head_dim)
+        keys = keys.view(b, num_tokens, self.num_heads, self.head_dim)
+        values = values.view(b, num_tokens, self.num_heads, self.head_dim)
+
+        queries = queries.transpose(1, 2)
+        keys = keys.transpose(1, 2)
+        values = values.transpose(1, 2)
+
+        mask = self.mask.bool()[:num_tokens, :num_tokens]
+
+        if causal_mask:
+            context_vec, attn_weights = scaled_dot_product_attention(queries, keys, values, mask, self.dropout)
+        else:
+            context_vec, attn_weights = scaled_dot_product_attention(queries, keys, values, None, self.dropout)
+        context_vec = context_vec.transpose(1, 2)
+        context_vec = context_vec.contiguous().view(b, num_tokens, self.d_out)
+        context_vec = self.out_proj(context_vec)
+
+        if return_attention_weights:
+            return context_vec, attn_weights
+
+        return context_vec

@@ -9,6 +9,7 @@ Day별 자가 점검 도구. [제공]
 현재 Day의 테스트를 실행하고, 코드 없이 답해야 할 개념 질문을 보여 줍니다.
 """
 import argparse
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -82,7 +83,9 @@ def run_tests(targets):
         return True
     cmd = [sys.executable, "-m", "pytest", *targets, "-q", "--no-header", "--tb=no",
            "-p", "no:cacheprovider"]
-    r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+    env = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}
+    r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True,
+                       encoding="utf-8", env=env)
     lines = [l for l in r.stdout.splitlines() if l.strip()]
     fails = [l for l in lines if l.startswith(("FAILED", "ERROR"))]
     summary = lines[-1] if lines else r.stderr.strip()[-300:]

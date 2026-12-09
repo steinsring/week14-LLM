@@ -1,0 +1,56 @@
+{
+  "status": "complete",
+  "config": {
+    "vocab_size": 3000,
+    "context_length": 128,
+    "emb_dim": 512,
+    "n_heads": 8,
+    "n_layers": 8,
+    "drop_rate": 0.1,
+    "qkv_bias": false
+  },
+  "device": "cuda",
+  "gpu": "NVIDIA GeForce RTX 5070",
+  "total_parameters": 28345344,
+  "torch_version": "2.11.0+cu128",
+  "start_epoch": 0,
+  "target_epochs": 10,
+  "train_windows": 6281,
+  "val_windows": 557,
+  "train_eval_windows": 160,
+  "validation_tokens": 71296,
+  "steps_per_epoch": 392,
+  "evaluation": "epoch-end, model.eval(), full validation; fixed first 160 train windows",
+  "source_checkpoint": "random initialization (seed 42)",
+  "learning_rate": 0.0003,
+  "weight_decay": 0.1,
+  "seed": 42,
+  "note": "Fresh model; original Basic vocabulary 3000, raw train/val split, context 128 and optimizer settings retained. No external pretrained weights.",
+  "completed_epochs": 10,
+  "last_metrics": {
+    "epoch": 10,
+    "optimizer_steps": 3920,
+    "train_loss": 2.1285332679748534,
+    "val_loss": 5.962449900765821,
+    "perplexity": 388.56089474915086,
+    "elapsed_seconds": 169.17907039999955,
+    "samples": [
+      {
+        "prompt": "이 영화는 정말",
+        "generated": "이 영화는 정말 잘만들었습니다.\n진짜 재밌다ㅠㅠ\n오랜만에 영화관에서 봤어요 이영화는 처음부터 끝까지 지루하다\n평점 3점준것만 아니라 그냥 쓰레기\n난이자마틴이의 연속"
+      },
+      {
+        "prompt": "기대하고 봤다가",
+        "generated": "기대하고 봤다가 눈물 흘리는 영화는 처음이다. 하지만 그래도 재밌다. 추천합니다.\n내가 본 영화중 하나같이본 드라마중 가장 재밌는 영화였습니다. 이런걸 개봉관심없습니다.\n1편을 본 적당하다\n"
+      },
+      {
+        "prompt": "너무 지루하고",
+        "generated": "너무 지루하고 재미로 본방으로 10점 드립니다^^\n평점에 낚였네 ㅡㅡ;화이팅\n개인터넷으로 류셔서부터 점수준거 아닌데... ㅡㅡ...\n"
+      }
+    ]
+  },
+  "elapsed_seconds": 170.13606379999965,
+  "peak_gpu_memory_bytes": 1694652416,
+  "best_epoch": 5,
+  "checkpoint_reload_verified": true
+}

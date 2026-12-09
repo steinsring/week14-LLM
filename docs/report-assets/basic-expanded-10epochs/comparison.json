@@ -1,0 +1,39 @@
+{
+  "protocol": "Exactly the same validation raw-byte suffix after common byte boundary 130; eval mode; nonoverlapping 128-token context windows; all suffix tokens including final partial window. Each window has a preceding token as context.",
+  "caveat": "Vocabulary and model size change together; equal epochs do not imply equal optimizer updates, FLOPs or raw-byte context length.",
+  "results": [
+    {
+      "name": "Basic 3k / 2.95M",
+      "epochs": 10,
+      "parameters": 2954112,
+      "vocab_size": 3000,
+      "scored_tokens": 71318,
+      "scored_bytes": 293749,
+      "omitted_initial_bytes": 130,
+      "nats_per_token": 5.470000839757587,
+      "bits_per_byte": 1.915952291747834
+    },
+    {
+      "name": "Expanded Basic 5k / 7.33M (epoch 10)",
+      "epochs": 10,
+      "parameters": 7327232,
+      "vocab_size": 5000,
+      "scored_tokens": 63334,
+      "scored_bytes": 293749,
+      "omitted_initial_bytes": 130,
+      "nats_per_token": 6.05657738103682,
+      "bits_per_byte": 1.8839194511197213
+    },
+    {
+      "name": "Expanded Basic 5k / 7.33M (best epoch 8)",
+      "epochs": 8,
+      "parameters": 7327232,
+      "vocab_size": 5000,
+      "scored_tokens": 63334,
+      "scored_bytes": 293749,
+      "omitted_initial_bytes": 130,
+      "nats_per_token": 6.031213032358705,
+      "bits_per_byte": 1.8760297822798093
+    }
+  ]
+}

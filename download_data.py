@@ -11,7 +11,6 @@ import random
 import re
 import urllib.request
 from pathlib import Path
-from typing import Optional, Union
 
 DATA_DIR = os.path.join(os.path.dirname(__file__), "data")
 NSMC_TRAIN_URL = "https://raw.githubusercontent.com/e9t/nsmc/master/ratings_train.txt"
@@ -39,13 +38,13 @@ def _download(url: str, path: str) -> None:
     print(f"저장됨: {path}")
 
 
-def _clean_text(text: Optional[str]) -> str:
+def _clean_text(text: str | None) -> str:
     if text is None:
         return ""
     return re.sub(r"\s+", " ", text).strip()
 
 
-def _read_nsmc_tsv(path: Union[str, Path]) -> list[dict]:
+def _read_nsmc_tsv(path: str | Path) -> list[dict]:
     rows: list[dict] = []
     with open(path, "r", encoding="utf-8", newline="") as f:
         reader = csv.DictReader(f, delimiter="\t")
@@ -58,7 +57,7 @@ def _read_nsmc_tsv(path: Union[str, Path]) -> list[dict]:
     return rows
 
 
-def _write_jsonl(path: Union[str, Path], rows: list[dict]) -> None:
+def _write_jsonl(path: str | Path, rows: list[dict]) -> None:
     with open(path, "w", encoding="utf-8") as f:
         for row in rows:
             f.write(json.dumps(row, ensure_ascii=False) + "\n")

@@ -9,7 +9,6 @@ GPT 사전 학습 유틸리티.  (교재 5장, 부록 D.3)
 """
 import matplotlib.pyplot as plt
 import torch
-import torch.nn.functional as F
 
 try:
     from .model import generate_text_simple
@@ -27,10 +26,6 @@ def token_ids_to_text(token_ids, tokenizer):
 
 
 def calc_loss_batch(input_batch, target_batch, model, device):
-
-    input_batch, target_batch = input_batch.to(device), target_batch.to(device)
-    logits = model(input_batch)
-    return F.cross_entropy(logits.flatten(0, 1), target_batch.flatten())
     """
     TODO (2줄): 한 batch의 next-token cross entropy를 계산합니다.  (교재 5.1.2)
 
@@ -45,10 +40,13 @@ def calc_loss_batch(input_batch, target_batch, model, device):
              vocab_size=200이면 ln(200) ≈ 5.3. 크게 다르면 펼치는 순서를 의심하세요.
     """
     input_batch, target_batch = input_batch.to(device), target_batch.to(device)
+    # raise NotImplementedError("calc_loss_batch를 구현하세요.")
     logits = model(input_batch)
-    loss = torch.nn.functional.cross_entropy(logits.flatten(0,1), target_batch.flatten())
+    loss = torch.nn.functional.cross_entropy(
+        logits.flatten(0, 1), target_batch.flatten()
+    )
+
     return loss
-    raise NotImplementedError("calc_loss_batch를 구현하세요.")
 
 
 def calc_loss_loader(data_loader, model, device, num_batches=None):
@@ -91,16 +89,19 @@ def generate_and_print_sample(model, tokenizer, device, start_context):
 
 def train_model_simple(model, train_loader, val_loader, optimizer, device, num_epochs,
                        eval_freq, eval_iter, start_context, tokenizer,
-                       grad_clip=None, ckpt_path=None):
+                       grad_clip=None, ckpt_path=None, start_epoch=0):
     """교재 5.2의 사전 학습 루프. 반환: (train_losses, val_losses, track_tokens_seen)
 
     grad_clip을 주면 부록 D.3의 gradient clipping을 적용하고,
     ckpt_path를 주면 epoch마다 교재 5.4 형식의 checkpoint를 저장합니다.
+    num_epochs는 이번 호출에서 실행할 횟수, start_epoch는 이미 완료한 epoch 수입니다.
+    이어 학습할 때는 model과 optimizer를 먼저 복원합니다. checkpoint에 누적 완료
+    epoch를 기록하며, 반환 loss와 tokens_seen은 이번 호출 구간의 기록입니다.
     """
     train_losses, val_losses, track_tokens_seen = [], [], []
     tokens_seen, global_step = 0, -1
 
-    for epoch in range(num_epochs):
+    for epoch in range(start_epoch, start_epoch + num_epochs):
         model.train()
         for input_batch, target_batch in train_loader:
             optimizer.zero_grad()                                  # 이전 step의 gradient 초기화
@@ -123,7 +124,7 @@ def train_model_simple(model, train_loader, val_loader, optimizer, device, num_e
 
         generate_and_print_sample(model, tokenizer, device, start_context)
         if ckpt_path:
-            save_checkpoint(model, optimizer, ckpt_path)
+            save_checkpoint(model, optimizer, ckpt_path, completed_epochs=epoch + 1)
 
     return train_losses, val_losses, track_tokens_seen
 
@@ -170,10 +171,13 @@ def plot_losses(epochs_seen, tokens_seen, train_losses, val_losses, path=None):
     return fig
 
 
-def save_checkpoint(model, optimizer, path):
+def save_checkpoint(model, optimizer, path, completed_epochs=None):
     """교재 5.4 형식으로 model과 optimizer 상태를 함께 저장합니다."""
-    torch.save({"model_state_dict": model.state_dict(),
-                "optimizer_state_dict": optimizer.state_dict() if optimizer else None}, path)
+    payload = {"model_state_dict": model.state_dict(),
+               "optimizer_state_dict": optimizer.state_dict() if optimizer else None}
+    if completed_epochs is not None:
+        payload["completed_epochs"] = completed_epochs
+    torch.save(payload, path)
 
 
 def load_checkpoint(model, optimizer, path, device):

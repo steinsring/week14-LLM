@@ -85,17 +85,6 @@ class NSMCDataset(Dataset):
 
 
 def prepare_for_classification(model, num_classes=2):
-
-    model.requires_grad_(False)
-
-    model.out_head = nn.Linear(model.out_head.in_features, num_classes)
-
-    model.trf_blocks[-1].requires_grad_(True)
-    model.final_norm.requires_grad_(True)
-
-    return model
-    
-
     """
     TODO 1 (약 6줄): 사전 학습한 GPTModel을 분류 모델로 바꿉니다.  (교재 6.5)
 
@@ -108,25 +97,26 @@ def prepare_for_classification(model, num_classes=2):
 
     out_head를 교체하면 이 model로는 더 이상 다음 token을 생성할 수 없습니다.
     """
+    # raise NotImplementedError("prepare_for_classification을 구현하세요.")
+
     for param in model.parameters():
         param.requires_grad = False
-    model.out_head = nn.Linear(model.out_head.in_features, num_classes)
+
+    device = model.out_head.weight.device
+    model.out_head = torch.nn.Linear(
+        in_features = model.out_head.in_features,
+        out_features = num_classes
+    ).to(device)
+
     for param in model.trf_blocks[-1].parameters():
         param.requires_grad = True
     for param in model.final_norm.parameters():
         param.requires_grad = True
+
     return model
-    raise NotImplementedError("prepare_for_classification을 구현하세요.")
 
 
 def last_token_logits(model, input_batch, pad_token_id=0):
-
-    logits = model(input_batch)
-    last_positions = ((input_batch != pad_token_id).sum(dim=1) - 1).clamp(min=0)
-    batch_indices = torch.arange(logits.shape[0], device=logits.device)
-    return logits[batch_indices, last_positions]
-    
-
     """
     TODO 2 (약 4줄): 각 샘플의 마지막 유효(non-pad) 위치의 logits를 반환합니다.
 
@@ -145,11 +135,11 @@ def last_token_logits(model, input_batch, pad_token_id=0):
         뒤쪽이 <pad>로 채워져 있으면 padding 자리를 읽게 됩니다.
         같은 문장인데 padding 길이만 달라도 결과가 바뀝니다. 테스트가 이걸 잡습니다.
     """
+    # raise NotImplementedError("last_token_logits를 구현하세요.")
     logits = model(input_batch)
-    last = ((input_batch!=pad_token_id).sum(dim=1)-1).clamp_min(0)
-    rows = torch.arange(input_batch.shape[0], device=input_batch.device)
-    return logits[rows, last]
-    raise NotImplementedError("last_token_logits를 구현하세요.")
+    last = ((input_batch != pad_token_id).sum(dim=1) - 1).clamp(min=0)
+
+    return logits[torch.arange(logits.shape[0], device=logits.device), last]
 
 
 def calc_accuracy_loader(data_loader, model, device, num_batches=None, pad_token_id=0):

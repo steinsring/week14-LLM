@@ -1,0 +1,103 @@
+BPE 3500/10000, elapsed=7.0s
+BPE 4000/10000, elapsed=13.0s
+BPE 4500/10000, elapsed=18.8s
+BPE 5000/10000, elapsed=24.6s
+BPE 5500/10000, elapsed=30.4s
+BPE 6000/10000, elapsed=36.1s
+BPE 6500/10000, elapsed=41.7s
+BPE 7000/10000, elapsed=47.3s
+BPE 7500/10000, elapsed=52.9s
+BPE 8000/10000, elapsed=58.5s
+BPE 8500/10000, elapsed=63.9s
+BPE 9000/10000, elapsed=69.1s
+BPE 9500/10000, elapsed=74.1s
+BPE 10000/10000, elapsed=79.2s
+START v3000_p3m: 2,954,112 parameters, 392 steps/epoch
+v3000_p3m E0: train=8.17836, val=8.17235, bpb=2.86249, elapsed=15.6s
+v3000_p3m E1/5 100/392 steps, 1.2s
+v3000_p3m E1/5 200/392 steps, 2.2s
+v3000_p3m E1/5 300/392 steps, 3.1s
+v3000_p3m E1: train=7.22599, val=7.23429, bpb=2.53392, elapsed=20.0s
+v3000_p3m E2/5 100/392 steps, 1.0s
+v3000_p3m E2/5 200/392 steps, 2.2s
+v3000_p3m E2/5 300/392 steps, 3.3s
+v3000_p3m E2: train=6.28914, val=6.37099, bpb=2.23154, elapsed=24.9s
+v3000_p3m E3/5 100/392 steps, 1.0s
+v3000_p3m E3/5 200/392 steps, 2.0s
+v3000_p3m E3/5 300/392 steps, 3.0s
+v3000_p3m E3: train=5.78252, val=5.92412, bpb=2.07502, elapsed=29.3s
+v3000_p3m E4/5 100/392 steps, 1.0s
+v3000_p3m E4/5 200/392 steps, 1.9s
+v3000_p3m E4/5 300/392 steps, 2.9s
+v3000_p3m E4: train=5.53044, val=5.72699, bpb=2.00597, elapsed=33.5s
+v3000_p3m E5/5 100/392 steps, 1.0s
+v3000_p3m E5/5 200/392 steps, 1.9s
+v3000_p3m E5/5 300/392 steps, 2.9s
+v3000_p3m E5: train=5.38171, val=5.62683, bpb=1.97088, elapsed=37.8s
+START v3000_p10m: 10,208,352 parameters, 392 steps/epoch
+v3000_p10m E0: train=8.17930, val=8.17369, bpb=2.86296, elapsed=0.7s
+v3000_p10m E1/5 100/392 steps, 1.8s
+v3000_p10m E1/5 200/392 steps, 3.6s
+v3000_p10m E1/5 300/392 steps, 5.4s
+v3000_p10m E1: train=6.36771, val=6.44424, bpb=2.25719, elapsed=8.4s
+v3000_p10m E2/5 100/392 steps, 1.8s
+v3000_p10m E2/5 200/392 steps, 3.6s
+v3000_p10m E2/5 300/392 steps, 5.3s
+v3000_p10m E2: train=5.50921, val=5.71636, bpb=2.00224, elapsed=16.2s
+v3000_p10m E3/5 100/392 steps, 1.8s
+v3000_p10m E3/5 200/392 steps, 3.6s
+v3000_p10m E3/5 300/392 steps, 5.3s
+v3000_p10m E3: train=5.22943, val=5.53703, bpb=1.93943, elapsed=23.9s
+v3000_p10m E4/5 100/392 steps, 1.8s
+v3000_p10m E4/5 200/392 steps, 3.6s
+v3000_p10m E4/5 300/392 steps, 5.4s
+v3000_p10m E4: train=5.04191, val=5.46326, bpb=1.91359, elapsed=31.7s
+v3000_p10m E5/5 100/392 steps, 1.8s
+v3000_p10m E5/5 200/392 steps, 3.6s
+v3000_p10m E5/5 300/392 steps, 5.3s
+v3000_p10m E5: train=4.87345, val=5.42383, bpb=1.89978, elapsed=39.4s
+START v10000_p3m: 2,972,416 parameters, 300 steps/epoch
+v10000_p3m E0: train=9.37050, val=9.37261, bpb=2.54170, elapsed=0.2s
+v10000_p3m E1/5 100/300 steps, 0.6s
+v10000_p3m E1/5 200/300 steps, 1.2s
+v10000_p3m E1/5 300/300 steps, 1.8s
+v10000_p3m E1: train=8.33734, val=8.29524, bpb=2.24953, elapsed=2.3s
+v10000_p3m E2/5 100/300 steps, 0.6s
+v10000_p3m E2/5 200/300 steps, 1.2s
+v10000_p3m E2/5 300/300 steps, 1.8s
+v10000_p3m E2: train=8.33252, val=8.29317, bpb=2.24897, elapsed=4.3s
+v10000_p3m E3/5 100/300 steps, 0.7s
+v10000_p3m E3/5 200/300 steps, 1.3s
+v10000_p3m E3/5 300/300 steps, 1.9s
+v10000_p3m E3: train=8.32194, val=8.28905, bpb=2.24785, elapsed=6.5s
+v10000_p3m E4/5 100/300 steps, 0.6s
+v10000_p3m E4/5 200/300 steps, 1.2s
+v10000_p3m E4/5 300/300 steps, 1.8s
+v10000_p3m E4: train=8.27544, val=8.27044, bpb=2.24281, elapsed=8.5s
+v10000_p3m E5/5 100/300 steps, 0.6s
+v10000_p3m E5/5 200/300 steps, 1.2s
+v10000_p3m E5/5 300/300 steps, 1.8s
+v10000_p3m E5: train=8.15677, val=8.21051, bpb=2.22655, elapsed=10.5s
+START v10000_p10m: 9,887,232 parameters, 300 steps/epoch
+v10000_p10m E0: train=9.37513, val=9.37664, bpb=2.54279, elapsed=0.6s
+v10000_p10m E1/5 100/300 steps, 1.5s
+v10000_p10m E1/5 200/300 steps, 3.1s
+v10000_p10m E1/5 300/300 steps, 4.6s
+v10000_p10m E1: train=8.34742, val=8.30567, bpb=2.25236, elapsed=5.8s
+v10000_p10m E2/5 100/300 steps, 1.5s
+v10000_p10m E2/5 200/300 steps, 3.0s
+v10000_p10m E2/5 300/300 steps, 4.6s
+v10000_p10m E2: train=8.26779, val=8.26625, bpb=2.24167, elapsed=11.0s
+v10000_p10m E3/5 100/300 steps, 1.5s
+v10000_p10m E3/5 200/300 steps, 3.1s
+v10000_p10m E3/5 300/300 steps, 4.6s
+v10000_p10m E3: train=7.80977, val=7.93692, bpb=2.15236, elapsed=16.3s
+v10000_p10m E4/5 100/300 steps, 1.6s
+v10000_p10m E4/5 200/300 steps, 3.1s
+v10000_p10m E4/5 300/300 steps, 4.7s
+v10000_p10m E4: train=7.25254, val=7.54562, bpb=2.04625, elapsed=21.7s
+v10000_p10m E5/5 100/300 steps, 1.5s
+v10000_p10m E5/5 200/300 steps, 3.0s
+v10000_p10m E5/5 300/300 steps, 4.6s
+v10000_p10m E5: train=6.79179, val=7.25885, bpb=1.96848, elapsed=26.9s
+ALL FOUR EXPERIMENTS COMPLETE

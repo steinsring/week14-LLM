@@ -27,10 +27,6 @@ class LayerNorm(nn.Module):
         self.shift = nn.Parameter(torch.zeros(emb_dim))
 
     def forward(self, x):
-
-        mean = x.mean(dim = -1, keepdim = True)
-        var = x.var(dim = -1, keepdim = True, unbiased = False)
-        return self.scale * (x - mean) / (var + self.eps)**0.5 + self.shift
         """
         TODO (3줄): 마지막 차원(feature)의 평균과 분산으로 정규화한 뒤 scale/shift를 적용합니다.
 
@@ -41,10 +37,11 @@ class LayerNorm(nn.Module):
         - 분산은 unbiased=False (편향 분산)를 씁니다. nn.LayerNorm과 수치를 맞추기 위함입니다.
         - `return x`로 두면 shape 테스트는 통과하지만 평균/표준편차 테스트에서 잡힙니다.
         """
+        # raise NotImplementedError("LayerNorm.forward를 구현하세요.")
         mean = x.mean(dim = -1, keepdim = True)
-        var = ((x-mean)**2).mean(dim = -1, keepdim = True)
-        return self.scale * (x - mean) / (var + self.eps)**0.5 + self.shift
-        raise NotImplementedError("LayerNorm.forward를 구현하세요.")
+        var = x.var(dim = -1, keepdim = True, unbiased = False)
+        norm_x = (x - mean) / torch.sqrt(var + self.eps)
+        return self.scale * norm_x + self.shift
 
 
 class GELU(nn.Module):
@@ -58,26 +55,18 @@ class GELU(nn.Module):
 class FeedForward(nn.Module):
     def __init__(self, cfg):
         super().__init__()
-
-        self.layers = nn.Sequential(
-            nn.Linear(cfg["emb_dim"],4 * cfg["emb_dim"]),
-            GELU(),
-            nn.Linear(4 * cfg["emb_dim"],cfg["emb_dim"])
-        )
-
-
         # TODO (약 5줄): self.layers를 nn.Sequential로 정의합니다.
         #
         #     (..., emb_dim) -> Linear -> (..., 4 * emb_dim) -> GELU -> Linear -> (..., emb_dim)
         #
         # 각 token 벡터를 독립적으로 4배 크기로 확장하고, 비선형 변환한 뒤, 원래 크기로 줄입니다.
         # 활성화 함수를 빼면 두 Linear가 하나의 선형 변환이 되어 비선형성 테스트에서 잡힙니다.
-        self.layers = nn.Sequential(
-            nn.Linear(cfg["emb_dim"], 4*cfg["emb_dim"]),
-            GELU(),
-            nn.Linear(4*cfg["emb_dim"], cfg["emb_dim"])
-        )
         # raise NotImplementedError("FeedForward.__init__에서 self.layers를 정의하세요.")
+        self.layers = nn.Sequential(
+            nn.Linear(cfg["emb_dim"], 4 * cfg["emb_dim"]),
+            GELU(),
+            nn.Linear(4 * cfg["emb_dim"], cfg["emb_dim"]),
+        )
 
     def forward(self, x):
         return self.layers(x)
@@ -96,6 +85,16 @@ class TransformerBlock(nn.Module):
         self.drop_shortcut = nn.Dropout(cfg["drop_rate"])
 
     def forward(self, x):
+        """
+        TODO (약 8줄): pre-LN + shortcut(residual) 구조입니다.
+
+            attention 경로:  norm1 -> att -> drop_shortcut -> 입력을 더함
+            FFN 경로:        norm2 -> ff  -> drop_shortcut -> 입력을 더함
+
+        각 경로에 들어가기 직전의 x를 shortcut으로 보관했다가 마지막에 더합니다.
+        shortcut을 빼도 shape 테스트는 통과하지만 residual 테스트에서 잡힙니다.
+        """
+        # raise NotImplementedError("TransformerBlock.forward를 구현하세요.")
 
         shortcut = x
         x = self.norm1(x)
@@ -108,21 +107,8 @@ class TransformerBlock(nn.Module):
         x = self.ff(x)
         x = self.drop_shortcut(x)
         x = x + shortcut
-
         return x
 
-        """
-        TODO (약 8줄): pre-LN + shortcut(residual) 구조입니다.
-
-            attention 경로:  norm1 -> att -> drop_shortcut -> 입력을 더함
-            FFN 경로:        norm2 -> ff  -> drop_shortcut -> 입력을 더함
-
-        각 경로에 들어가기 직전의 x를 shortcut으로 보관했다가 마지막에 더합니다.
-        shortcut을 빼도 shape 테스트는 통과하지만 residual 테스트에서 잡힙니다.
-        """
-        return (y := x + self.drop_shortcut(self.att(self.norm1(x)))) + self.drop_shortcut(self.ff(self.norm2(y)))
-        
-        raise NotImplementedError("TransformerBlock.forward를 구현하세요.")
 
 
 class GPTModel(nn.Module):
@@ -137,15 +123,6 @@ class GPTModel(nn.Module):
         self.out_head = nn.Linear(cfg["emb_dim"], cfg["vocab_size"], bias=False)
 
     def forward(self, in_idx):
-        B, T = in_idx.shape
-        x = self.tok_emb(in_idx) + self.pos_emb(torch.arange(T, device=in_idx.device))
-        x = self.drop_emb(x)
-        x = self.trf_blocks(x)
-        x = self.final_norm(x)
-        logits = self.out_head(x)
-        
-        return logits
-        
         """
         TODO (약 7줄): token ID에서 logits까지 계산합니다.
 
@@ -156,26 +133,24 @@ class GPTModel(nn.Module):
 
         - 위치 인덱스는 0..T-1입니다. 입력과 같은 device에 만들어야 GPU에서 오류가 나지 않습니다.
         - logits는 softmax 전 점수입니다. loss는 train.py의 calc_loss_batch에서 계산합니다.
-        """ 
-        return self.out_head(self.final_norm(self.trf_blocks(self.drop_emb(self.tok_emb(in_idx) + self.pos_emb.weight[:in_idx.shape[1]]))))
-        raise NotImplementedError("GPTModel.forward를 구현하세요.")
+        """
+        # raise NotImplementedError("GPTModel.forward를 구현하세요.")
+
+        batch_size, seq_len = in_idx.shape
+        tok_embeds = self.tok_emb(in_idx)
+
+        pos_embeds = self.pos_emb(
+            torch.arange(seq_len, device = in_idx.device)
+        )
+        x = tok_embeds + pos_embeds
+        x = self.drop_emb(x)
+        x = self.trf_blocks(x)
+        x = self.final_norm(x)
+        logits = self.out_head(x)
+        return logits
 
 
 def generate_text_simple(model, idx, max_new_tokens, context_size):
-
-    for n in range(max_new_tokens):
-        idx_cond = idx[:, -context_size:]
-        with torch.no_grad():  
-            logits = model(idx_cond)
-        logits = logits[:,-1,:]
-        probas = torch.softmax(logits, dim = -1)
-        idx_next = torch.argmax(probas, dim = -1, keepdim = True)
-        idx = torch.cat((idx, idx_next), dim = 1)
-
-    return idx    
-
-
-
     """
     TODO (약 7줄): greedy 방식으로 max_new_tokens개를 이어 붙입니다.  (교재 4.7)
 
@@ -191,13 +166,16 @@ def generate_text_simple(model, idx, max_new_tokens, context_size):
     생성 중에는 gradient가 필요 없으므로 torch.no_grad()로 감쌉니다.
     temperature/top-k를 붙인 확장판은 train.py의 generate()로 제공됩니다.
     """
+    # raise NotImplementedError("generate_text_simple을 구현하세요.")
+
     for _ in range(max_new_tokens):
-        idx_cond = idx[:,-context_size:]
+        idx_cond = idx[:, -context_size:]
         with torch.no_grad():
             logits = model(idx_cond)
+
         logits = logits[:, -1, :]
         probas = torch.softmax(logits, dim = -1)
-        idx_next = torch.argmax(probas, dim = -1, keepdim= True)
+        idx_next = torch.argmax(probas, dim = -1, keepdim = True)
         idx = torch.cat((idx, idx_next), dim = 1)
+
     return idx
-    raise NotImplementedError("generate_text_simple을 구현하세요.")
