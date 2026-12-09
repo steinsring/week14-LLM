@@ -9,4 +9,9 @@ __pycache__/
 data/*.txt
 data/*.jsonl
 data/*.png
-data/nsmc_bpe_vocab_basic.json
+# Keep the Basic vocabulary, encoded-token caches and checkpoints in Git.
+!/data/nsmc_bpe_vocab_basic.json
+!/data/token_cache/basic_train.pt
+!/data/token_cache/basic_val.pt
+!/data/basic_ckpt.pth
+!/data/basic_2epoch_ckpt.pth

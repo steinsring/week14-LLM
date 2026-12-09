@@ -138,6 +138,18 @@ Basic 전체 실행은 약 5,144초(약 86분)가 걸렸다. BPE 학습은 3,009
 
 학습량이 작고 반복되는 토큰이 많아 자연스러운 문장이 나오지 않았다. byte-level vocabulary는 모든 입력 바이트를 표현하지만, 생성된 바이트열이 항상 유효한 UTF-8 문자열이라는 보장은 없다. 생성 출력의 `�`와 selfcheck 프로세스의 인코딩 오류는 별개다.
 
+### Basic 이어 학습과 현재 저장 상태
+
+최초 2 epoch 결과를 커밋한 뒤 목표를 총 5 epoch로 늘려 이어 학습했다. 기존 vocabulary를 재사용했고, 처음 생성한 인코딩 캐시는 train 804,021개·validation 71,350개의 토큰 ID를 저장한다. 생성 시간은 각각 1,102.9초·87.3초였다. 원문·어휘·병합 순서의 fingerprint가 같은 경우 encode를 건너뛴다.
+
+**최신 checkpoint는 총 4 epoch·1,568 optimizer step까지 저장됐다.** 5번째 epoch의 추가 구간 step 1,000에서 train loss 5.431, validation loss 5.690까지 기록됐지만 실행 완료 기록은 없으며, 이 중간 수치는 저장된 4 epoch 모델의 평가값이 아니다. 사용자 요청에 따라 복구·추가 학습을 중단하고 현재 저장 상태를 보존했다. 위 규모별 표의 Basic 수치는 최초 2 epoch 실행 결과다.
+
+- 최신 모델·optimizer: `data/basic_ckpt.pth` (`completed_epochs=4`)
+- 최초 2 epoch 모델 백업: `data/basic_2epoch_ckpt.pth`
+- 이어 학습 [부분 실행 로그](docs/report-assets/basic-continued-partial.txt)와 [저장 상태](docs/report-assets/basic-continuation-status.json)
+- 토큰 캐시·이어 학습 보조 코드 검증 포함 전체 테스트: **88개 통과** (기존 84개 + 추가 4개)
+- 사용자 요청에 따라 Basic vocabulary·두 캐시·두 checkpoint는 Git 추적 대상에 포함했다.
+
 ### 감성 분류
 
 | 항목 | Smoke backbone | Light backbone |
@@ -198,6 +210,8 @@ Light 모델에서도 같은 prompt·seed 0·40개 새 토큰 조건으로 greed
 | AI 문서 지원 | REPORT 초안·실행 결과 정리·인코딩 수정 | 현재 코드와 실행된 노트북 출력 제공 | 전체 selfcheck·노트북 재실행 결과·저장 그래프 대조 |
 
 `HINTS.md`를 실제로 연 단계와 동료 리뷰 내용은 현재 기록에서 확인하지 못했다. 제출 전에 사용 여부를 확인해 보완해야 한다. AI 설명을 받았다는 사실만으로 스스로 설명할 수 있음을 입증하지는 않으므로 selfcheck 개념 질문은 별도로 답해야 한다.
+
+토큰 캐시 저장·무효화 검사와 checkpoint의 완료 epoch 기록은 AI가 보조 코드로 추가했다. 핵심 TODO 계산은 변경하지 않았으며, 새 보조 동작은 캐시 HIT·입력 변경·어휘 변경·optimizer 복원 테스트로 확인했다.
 
 ## 7. 회고
 

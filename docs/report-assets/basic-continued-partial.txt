@@ -1,0 +1,15 @@
+Basic vocabulary loaded
+token cache MISS: data\token_cache\basic_train.pt; encoding 1,378,687 chars
+token cache SAVED: data\token_cache\basic_train.pt (804,021 tokens, 1102.9s)
+token cache MISS: data\token_cache\basic_val.pt; encoding 121,314 chars
+token cache SAVED: data\token_cache\basic_val.pt (71,350 tokens, 87.3s)
+train 6,281 / val 557 samples; 392 steps/epoch
+completed 2; target 5; additional 3 epochs
+Ep 3 (Step 000000): Train loss 6.280, Val loss 6.399
+Ep 3 (Step 000200): Train loss 5.987, Val loss 6.124
+이 영화는 잘만들었으면.. 정말 잘만들었다는 것이 아니다. 정말 잘만들었다는 것이면 이래서 봤다. 정말 재밌다~! 정말 재미있었으면.. 정말 재미있었으면.. 정말 잘만들었으면.. 정말 잘
+Ep 4 (Step 000400): Train loss 5.792, Val loss 5.945
+Ep 4 (Step 000600): Train loss 5.654, Val loss 5.831
+이 영화는 잘만들었으면..그렇고...이어린 영화.. 정말 재미있었으면..정말 재미있어요. 정말 재미있었으면..그렇고... ㅡ 개도 아닌데...이렇게 잘 만들다니.. 급 영화...
+Ep 5 (Step 000800): Train loss 5.516, Val loss 5.752
+Ep 5 (Step 001000): Train loss 5.431, Val loss 5.690

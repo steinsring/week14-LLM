@@ -9,11 +9,11 @@ from torch.utils.data import DataLoader, Dataset
 
 
 class GPTDatasetV1(Dataset):
-    def __init__(self, txt, tokenizer, max_length, stride):
+    def __init__(self, txt, tokenizer, max_length, stride, token_ids=None):
         self.input_ids = []
         self.target_ids = []
 
-        token_ids = tokenizer.encode(txt)
+        token_ids = tokenizer.encode(txt) if token_ids is None else token_ids
 
         # TODO (약 4줄): 슬라이딩 윈도로 (input, target) 쌍을 만들어 두 리스트에 추가합니다.
         #
@@ -46,7 +46,7 @@ class GPTDatasetV1(Dataset):
 
 
 def create_dataloader_v1(txt, tokenizer, batch_size=4, max_length=256, stride=128,
-                         shuffle=True, drop_last=True, num_workers=0):
-    dataset = GPTDatasetV1(txt, tokenizer, max_length, stride)
+                         shuffle=True, drop_last=True, num_workers=0, token_ids=None):
+    dataset = GPTDatasetV1(txt, tokenizer, max_length, stride, token_ids=token_ids)
     return DataLoader(dataset, batch_size=batch_size, shuffle=shuffle,
                       drop_last=drop_last, num_workers=num_workers)

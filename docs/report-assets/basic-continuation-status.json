@@ -1,0 +1,16 @@
+{
+  "status": "stopped_without_recovery_at_user_request",
+  "target_epochs": 5,
+  "checkpoint_completed_epochs": 4,
+  "checkpoint_optimizer_steps": 1568,
+  "additional_training_completed": false,
+  "last_logged_evaluation": {
+    "epoch": "5",
+    "segment_step": "001000",
+    "train_loss": "5.431",
+    "validation_loss": "5.690"
+  },
+  "note": "Last logged epoch 5 metrics are not the metrics of the saved epoch 4 checkpoint.",
+  "basic_train_tokens": 804021,
+  "basic_val_tokens": 71350
+}
