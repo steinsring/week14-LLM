@@ -27,6 +27,10 @@ class LayerNorm(nn.Module):
         self.shift = nn.Parameter(torch.zeros(emb_dim))
 
     def forward(self, x):
+
+        mean = x.mean(dim = -1, keepdim = True)
+        var = x.var(dim = -1, keepdim = True, unbiased = False)
+        return self.scale * (x - mean) / (var + self.eps)**0.5 + self.shift
         """
         TODO (3줄): 마지막 차원(feature)의 평균과 분산으로 정규화한 뒤 scale/shift를 적용합니다.
 
@@ -51,13 +55,21 @@ class GELU(nn.Module):
 class FeedForward(nn.Module):
     def __init__(self, cfg):
         super().__init__()
+
+        self.layers = nn.Sequential(
+            nn.Linear(cfg["emb_dim"],4 * cfg["emb_dim"]),
+            GELU(),
+            nn.Linear(4 * cfg["emb_dim"],cfg["emb_dim"])
+        )
+
+
         # TODO (약 5줄): self.layers를 nn.Sequential로 정의합니다.
         #
         #     (..., emb_dim) -> Linear -> (..., 4 * emb_dim) -> GELU -> Linear -> (..., emb_dim)
         #
         # 각 token 벡터를 독립적으로 4배 크기로 확장하고, 비선형 변환한 뒤, 원래 크기로 줄입니다.
         # 활성화 함수를 빼면 두 Linear가 하나의 선형 변환이 되어 비선형성 테스트에서 잡힙니다.
-        raise NotImplementedError("FeedForward.__init__에서 self.layers를 정의하세요.")
+        #raise NotImplementedError("FeedForward.__init__에서 self.layers를 정의하세요.")
 
     def forward(self, x):
         return self.layers(x)
@@ -76,6 +88,21 @@ class TransformerBlock(nn.Module):
         self.drop_shortcut = nn.Dropout(cfg["drop_rate"])
 
     def forward(self, x):
+
+        shortcut = x
+        x = self.norm1(x)
+        x = self.att(x)
+        x = self.drop_shortcut(x)
+        x = x + shortcut
+
+        shortcut = x
+        x = self.norm2(x)
+        x = self.ff(x)
+        x = self.drop_shortcut(x)
+        x = x + shortcut
+
+        return x
+
         """
         TODO (약 8줄): pre-LN + shortcut(residual) 구조입니다.
 
@@ -85,7 +112,7 @@ class TransformerBlock(nn.Module):
         각 경로에 들어가기 직전의 x를 shortcut으로 보관했다가 마지막에 더합니다.
         shortcut을 빼도 shape 테스트는 통과하지만 residual 테스트에서 잡힙니다.
         """
-        raise NotImplementedError("TransformerBlock.forward를 구현하세요.")
+        #raise NotImplementedError("TransformerBlock.forward를 구현하세요.")
 
 
 class GPTModel(nn.Module):
@@ -100,6 +127,15 @@ class GPTModel(nn.Module):
         self.out_head = nn.Linear(cfg["emb_dim"], cfg["vocab_size"], bias=False)
 
     def forward(self, in_idx):
+        B, T = in_idx.shape
+        x = self.tok_emb(in_idx) + self.pos_emb(torch.arange(T, device=in_idx.device))
+        x = self.drop_emb(x)
+        x = self.trf_blocks(x)
+        x = self.final_norm(x)
+        logits = self.out_head(x)
+        
+        return logits
+        
         """
         TODO (약 7줄): token ID에서 logits까지 계산합니다.
 
@@ -115,6 +151,20 @@ class GPTModel(nn.Module):
 
 
 def generate_text_simple(model, idx, max_new_tokens, context_size):
+
+    for n in range(max_new_tokens):
+        idx_cond = idx[:, -context_size:]
+        with torch.no_grad():  
+            logits = model(idx_cond)
+        logits = logits[:,-1,:]
+        probas = torch.softmax(logits, dim = -1)
+        idx_next = torch.argmax(probas, dim = -1, keepdim = True)
+        idx = torch.cat((idx, idx_next), dim = 1)
+
+    return idx    
+
+
+
     """
     TODO (약 7줄): greedy 방식으로 max_new_tokens개를 이어 붙입니다.  (교재 4.7)
 

@@ -11,6 +11,22 @@ import torch
 
 
 def scaled_dot_product_attention(queries, keys, values, mask=None, dropout=None):
+
+    attn_scores = queries @ keys.transpose(-2,-1)
+    if mask is not None:
+        attn_scores = attn_scores.masked_fill(mask,float("-inf"))
+
+    d = keys.shape[-1]
+    scaled_scores = attn_scores / (d ** 0.5)
+    attn_weights = torch.softmax(scaled_scores, dim=-1)
+
+    attn_weights_w_dropout = attn_weights
+    if dropout is not None:
+        attn_weights_w_dropout = dropout(attn_weights)
+    context_vec = attn_weights_w_dropout @ values
+
+    return context_vec, attn_weights
+
     """
     TODO (약 6줄): scaled dot-product attention을 계산합니다.
 
